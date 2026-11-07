@@ -38,6 +38,35 @@ class Markup(HTMLParser):
 
 
 class DemoTests(unittest.TestCase):
+    def test_credits_dialog_has_an_accessible_heading(self):
+        class DialogMarkup(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.dialog = None
+                self.headings = {}
+                self.current = None
+
+            def handle_starttag(self, tag, attrs):
+                attrs = dict(attrs)
+                if tag == "dialog" and attrs.get("id") == "credits":
+                    self.dialog = attrs
+                if tag == "h2" and attrs.get("id"):
+                    self.current = attrs["id"]
+
+            def handle_data(self, data):
+                if self.current:
+                    self.headings[self.current] = self.headings.get(self.current, "") + data
+
+            def handle_endtag(self, tag):
+                if tag == "h2":
+                    self.current = None
+
+        markup = DialogMarkup()
+        markup.feed(build.render_document())
+        self.assertIsNotNone(markup.dialog)
+        heading_id = markup.dialog.get("aria-labelledby")
+        self.assertEqual(markup.headings.get(heading_id), "One demo, many threads")
+
     def test_gateway_is_invented_and_has_complete_valid_topology(self):
         snapshot = SyntheticDemoGateway().snapshot()
         self.assertEqual(len(snapshot.topology.nodes), 24)
