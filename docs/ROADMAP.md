@@ -46,6 +46,12 @@ heterogeneous version-2 synthetic fixture. It preserves navigation and the
 topology analysis algorithm. Instrumented browser performance and broader
 device/accessibility acceptance remain open; no real graph is admitted.
 
+The subsequent [browser measurement continuation](status/2026-11-14-november-m1-browser-measurement.md)
+adds bounded startup and camera-cadence diagnostics on heterogeneous fixture
+v3. Its post-fit startup proxy and rendering-event cadence are local
+observations, not display-FPS certification or real-graph capacity. Historical
+fixture measurements remain version-bound.
+
 Published `main` was observed at `b2a58311abb0f9c38b25f111a3d35e39adb8bbbd`;
 Foundation and Python contracts checks passed at that head. A local candidate
 contains an unreleased Credits accessible-name correction. The [release-readiness

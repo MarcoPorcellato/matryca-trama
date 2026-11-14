@@ -108,6 +108,12 @@ session-only presentation state, never source annotations or stored graph state.
 The bounded versioned heterogeneous fixture changes synthetic data only; it
 adds no analysis input, package direction or transport permission.
 
+The owner-authorized [browser measurement continuation](../superpowers/plans/2026-11-14-november-m1-browser-measurement.md)
+adds only fixed `web/performance.js` through the same hashed builder. Its
+session-only observer and opt-in three-second camera workload operate on the
+synthetic view, restore presentation and report scheduling/draw-event proxies.
+They add no real data access, browser storage, telemetry service or dependency.
+
 Logseq OG Markdown is authoritative for OG workflows. Native Logseq DB storage
 is authoritative for DB workflows. Derived data, exports, caches, and Shadow
 state never silently replace either source.

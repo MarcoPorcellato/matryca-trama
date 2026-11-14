@@ -105,7 +105,7 @@ class DemoTests(unittest.TestCase):
             parsed = Markup()
             parsed.feed(build.render_document())
         self.assertNotIn("img", parsed.tags)
-        self.assertEqual(parsed.tags.count("script"), 7)
+        self.assertEqual(parsed.tags.count("script"), 8)
 
     def test_document_is_deterministic_self_contained_and_bounded(self):
         document = build.render_document()
@@ -124,12 +124,13 @@ class DemoTests(unittest.TestCase):
         parsed = Markup()
         parsed.feed(document)
         executable_scripts = re.findall(r"<script>(.*?)</script>", document, re.S)
-        self.assertEqual(len(executable_scripts), 6)
+        self.assertEqual(len(executable_scripts), 7)
         for source in executable_scripts:
             digest = base64.b64encode(hashlib.sha256(source.encode()).digest()).decode()
             self.assertIn("'sha256-" + digest + "'", parsed.policy)
         self.assertIn("TramaI18n", executable_scripts[1])
         self.assertIn("attachTheme", executable_scripts[4])
+        self.assertIn("createPerformance", executable_scripts[5])
         self.assertNotIn("'unsafe-inline'", parsed.policy.split("; style-src")[0])
 
     def test_official_renderer_is_pinned(self):

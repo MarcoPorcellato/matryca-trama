@@ -43,6 +43,7 @@ def render_document(scenario: str = "demo") -> str:
         (HERE / "web/state.js").read_text(),
         (HERE / "web/path.js").read_text(),
         (HERE / "web/theme.js").read_text(),
+        (HERE / "web/performance.js").read_text(),
         (HERE / "web/app.js").read_text(),
     ]
     if any("</script" in source.lower() for source in scripts):

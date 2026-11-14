@@ -7,6 +7,11 @@ real graph, dependency installation or publication belongs to this work.
 The [design](../superpowers/specs/2026-11-14-november-m1-language-theme.md)
 defines the unchanged source and navigation boundaries.
 
+This is the version-2 record. The later
+[browser measurement continuation](2026-11-14-november-m1-browser-measurement.md)
+records fixture v3 and browser observations separately, without replacing the
+measurements below.
+
 ## Data versus algorithm
 
 Version 1 repeated 24 equal-sized source groups and their cycle/hub structure.

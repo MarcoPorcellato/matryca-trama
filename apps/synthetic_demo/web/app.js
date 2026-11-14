@@ -19,6 +19,8 @@
   let state = historyState(history);
   let network = null, graphNodes = null, graphEdges = null;
   let presenting = false, initialFitPending = true;
+  let performanceTracker = null, performanceStartup = {status:'pending'}, performanceStartupContext = null;
+  let performanceUiState = 'pending', performanceOutcome = null, activePerformance = null;
   const communities = view.communities || [];
   const communityById = new Map(communities.map((group,index)=>[group.id,{...group,index}]));
   const defaultCommunityPalette = ['#78dfbb','#b5a0fc','#7bb5fa','#e6c17a','#ed9fb1','#9bd5df'];
@@ -172,10 +174,71 @@
     }));
     legend.scrollTop=scrollTop;
   }
+  function reducedMotionEnabled() {
+    try { return typeof window.matchMedia==='function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+    catch (_) { return false; }
+  }
+  function performanceReason(reason) {
+    return t('performance.reason.'+(reason || 'unknown'));
+  }
+  function renderPerformanceStartup() {
+    if (!$('performance-startup')) return;
+    const node=$('performance-startup');
+    node.dataset.status=performanceStartup.status;
+    node.textContent=performanceStartup.status==='available'
+      ? t('performance.startup.available',{elapsed:Math.round(performanceStartup.elapsedMs*10)/10})
+      : performanceStartup.status==='pending' ? t('performance.startup.pending')
+        : t('performance.startup.unavailable',{reason:performanceReason(performanceStartup.reason)});
+    if (!activePerformance && !performanceOutcome) {
+      const report=$('performance-report');
+      report.textContent=JSON.stringify({startup:performanceStartup,context:performanceStartupContext},null,2);
+      report.dataset.status=performanceStartup.status==='unavailable'?'unavailable':'pending';
+    }
+    if (!activePerformance && !performanceOutcome) {
+      if (performanceStartup.status==='unavailable') performanceUiState='unavailable';
+      else if (performanceStartup.status==='available') performanceUiState=reducedMotionEnabled()?'reduced':'ready';
+    }
+    renderPerformanceStatus();
+    syncPerformanceControls();
+  }
+  function renderPerformanceStatus() {
+    if (!$('performance-status')) return;
+    const node=$('performance-status');
+    if (activePerformance) node.textContent=t('performance.status.running');
+    else if (performanceUiState==='pending') node.textContent=t('performance.startup.pending');
+    else if (performanceUiState==='ready') node.textContent=t('performance.status.ready');
+    else if (performanceUiState==='reduced') node.textContent=t('performance.status.reduced');
+    else if (performanceUiState==='completed') node.textContent=t('performance.status.completed');
+    else if (performanceUiState==='interrupted') node.textContent=t('performance.status.interrupted',{
+      reason:performanceReason(performanceOutcome?.measurement?.reason),
+    });
+    else node.textContent=t('performance.status.unavailable',{
+      reason:performanceReason(performanceOutcome?.measurement?.reason || performanceStartup.reason),
+    });
+  }
+  function syncPerformanceControls() {
+    if (!$('performance-run')) return;
+    $('performance-run').disabled=Boolean(activePerformance) || !performanceTracker
+      || performanceStartup.status!=='available' || reducedMotionEnabled();
+    $('performance-stop').disabled=!activePerformance;
+  }
+  function setPerformanceStartup(result) {
+    performanceStartup=result;
+    performanceStartupContext=capturePerformanceContext();
+    renderPerformanceStartup();
+  }
+  function abortPerformanceForIntent() {
+    if (!activePerformance) return;
+    activePerformance.userIntent=true;
+    performanceTracker?.cancel();
+    presenting=false;
+    rememberCurrentPresentation();
+  }
   function setLanguage(value) {
     const next=value==='it'?'it':'en';
     $('language-select').value=next;
     if (language===next) return;
+    abortPerformanceForIntent();
     const snapshot=capturePresentation();
     const legendScroll=$('community-legend').scrollTop;
     language=next;
@@ -184,6 +247,8 @@
     renderSourceHeader();
     renderCommunityLegend();
     render();
+    renderPerformanceStartup();
+    renderPerformanceStatus();
     for (const [key,node] of Object.entries(scrollTargets())) {
       node.scrollLeft=snapshot.scroll[key].x;node.scrollTop=snapshot.scroll[key].y;
     }
@@ -219,10 +284,117 @@
       edges:{color:{color:rendererPalette.edge,highlight:rendererPalette.selected,hover:rendererPalette.selected}},
     });
   }
+  function capturePerformanceContext() {
+    const current=visibleGraph(view,state), bounds=$('graph').getBoundingClientRect();
+    const browserWidth=Number(window.innerWidth ?? 0), browserHeight=Number(window.innerHeight ?? 0);
+    const left=Number(bounds.left ?? 0), top=Number(bounds.top ?? 0);
+    const right=left+Number(bounds.width ?? 0), bottom=top+Number(bounds.height ?? 0);
+    const intersectionWidth=Math.max(0,Math.min(right,browserWidth)-Math.max(left,0));
+    const intersectionHeight=Math.max(0,Math.min(bottom,browserHeight)-Math.max(top,0));
+    const graphArea=Math.max(0,Number(bounds.width ?? 0)*Number(bounds.height ?? 0));
+    const sourcePages=Number(view.sourceNodeCount ?? view.nodes.length);
+    const sourceReferences=Number(view.sourceReferenceCount ?? view.edges.length);
+    const journalPagesExcluded=Number(view.journalCount ?? 0);
+    const atlasPages=Number(view.atlasNodeCount ?? view.nodes.length);
+    const atlasReferences=Number(view.atlasReferenceCount ?? view.edges.length);
+    const visiblePages=current.nodes.length;
+    const visibleReferences=current.edges.length;
+    return {
+      sourceKind:'synthetic',fixtureVersion:view.fixtureVersion ?? null,fixtureSeed:view.fixtureSeed ?? null,
+      graph:{sourcePages,sourceReferences,journalPagesExcluded,atlasPages,atlasReferences,visiblePages,
+        visibleReferences,drawnReferences:edgesVisible?visibleReferences:0},
+      browserViewport:{width:browserWidth,height:browserHeight},
+      graphViewport:{width:bounds.width,height:bounds.height},
+      graphVisibleFraction:graphArea?(intersectionWidth*intersectionHeight)/graphArea:0,
+      devicePixelRatio:window.devicePixelRatio ?? null,
+      visibility:document.hidden?'hidden':'visible',themeMode:$('theme-select').value || 'system',
+      resolvedTheme:document.documentElement.dataset.theme || 'unknown',language,
+      settings:{spacing,labelMode,edgesVisible,opacity:edgeOpacity},
+      view:{selected:Boolean(state.selected),path:{start:Boolean(state.pathStart),end:Boolean(state.pathEnd)},
+        scope:state.scope,searchActive:Boolean(state.query)},
+      motionRecipe:{durationMs:3000,startScale:network?network.getScale():null,
+        panAmplitudeCssPixels:{x:20,y:10},zoomAmplitudePercent:5},
+    };
+  }
+  function runPerformanceMeasurement() {
+    if (!view.scale || !performanceTracker || activePerformance) return;
+    const run={context:capturePerformanceContext(),userIntent:false,stopRequested:false,listeners:[]};
+    activePerformance=run;
+    performanceOutcome=null;
+    performanceUiState='running';
+    presenting=true;
+    syncPerformanceControls();
+    renderPerformanceStatus();
+    const report=$('performance-report');
+    report.dataset.status='running';
+    report.textContent=JSON.stringify({measurement:{status:'running'},context:run.context},null,2);
+    const interaction=event=>{
+      if (!event.isTrusted) return;
+      if (event.target?.id==='performance-stop') { run.stopRequested=true;return; }
+      if (event.target?.id==='performance-run') return;
+      run.userIntent=true;
+    };
+    for (const type of ['pointerdown','keydown','wheel','input']) {
+      document.addEventListener(type,interaction,true);
+      run.listeners.push([type,interaction]);
+    }
+    // Record intent before the tracker can resolve and clean up during dispatch.
+    let pending;
+    try { pending=performanceTracker.startMeasurement(); }
+    catch (_) { pending=Promise.resolve({status:'unavailable',reason:'setup-error'}); }
+    Promise.resolve(pending).then(result=>{
+      if (activePerformance!==run) return;
+      for (const [type,listener] of run.listeners) document.removeEventListener(type,listener,true);
+      activePerformance=null;
+      presenting=false;
+      if (run.userIntent) rememberCurrentPresentation();
+      let measurement=result || {status:'unavailable',reason:'unknown'};
+      if (run.stopRequested && measurement.status==='interrupted'
+        && ['interaction','cancelled'].includes(measurement.reason)) {
+        measurement={...measurement,reason:'stopped'};
+      }
+      performanceOutcome={measurement,context:run.context};
+      performanceUiState=measurement.status;
+      report.dataset.status=measurement.status;
+      report.textContent=JSON.stringify(performanceOutcome,null,2);
+      syncPerformanceControls();
+      renderPerformanceStatus();
+    }).catch(()=>{
+      if (activePerformance!==run) return;
+      for (const [type,listener] of run.listeners) document.removeEventListener(type,listener,true);
+      activePerformance=null;presenting=false;
+      performanceOutcome={measurement:{status:'unavailable',reason:'setup-error'},context:run.context};
+      performanceUiState='unavailable';
+      report.dataset.status='unavailable';
+      report.textContent=JSON.stringify(performanceOutcome,null,2);
+      syncPerformanceControls();renderPerformanceStatus();
+    });
+  }
+  function initializePerformanceTracker() {
+    if (!view.scale) { $('performance-panel').hidden=true;return; }
+    $('performance-panel').hidden=false;
+    const api=window.TramaPerformance;
+    if (!api || typeof api.createPerformance!=='function') {
+      setPerformanceStartup({status:'unavailable',reason:'missing-capability'});return;
+    }
+    const performanceApi=window.performance;
+    const options={document,window,onStartup:setPerformanceStartup};
+    if (performanceApi && typeof performanceApi.now==='function') options.clock=()=>performanceApi.now();
+    if (typeof window.requestAnimationFrame==='function') options.raf=window.requestAnimationFrame.bind(window);
+    if (typeof window.cancelAnimationFrame==='function') options.cancelRaf=window.cancelAnimationFrame.bind(window);
+    if (typeof window.setTimeout==='function') options.setTimeout=window.setTimeout.bind(window);
+    if (typeof window.clearTimeout==='function') options.clearTimeout=window.clearTimeout.bind(window);
+    try { performanceTracker=api.createPerformance(options); }
+    catch (_) { setPerformanceStartup({status:'unavailable',reason:'setup-error'}); }
+  }
   readRendererPalette();
+  initializePerformanceTracker();
   $('language-select').value=language;
   $('language-select').addEventListener('change',event=>setLanguage(event.target.value));
-  window.addEventListener('trama-theme-change',repaintRendererPalette);
+  window.addEventListener('trama-theme-change',event=>{
+    abortPerformanceForIntent();
+    repaintRendererPalette(event);
+  });
   if (window.vis && window.vis.Network && window.vis.DataSet) {
     graphNodes = new window.vis.DataSet(view.nodes.map(n => ({
       id:n.id,label:view.scale?(n.hub?n.label:''):n.label,...nodePosition(n),shape:'dot',size:9+Math.sqrt(n.degree)*3,
@@ -237,13 +409,18 @@
       edges:{width:1,color:{color:rendererPalette.edge,highlight:rendererPalette.selected,hover:rendererPalette.selected},smooth:false,selectionWidth:2},
       interaction:{hover:true,tooltipDelay:250,keyboard:false,zoomView:true,dragView:true,multiselect:false},
     });
+    performanceTracker?.bindRenderer(network);
     network.on('click', event => { if (event.nodes.length) dispatch({type:'select',value:event.nodes[0]},false); });
     network.on('zoom', refreshLabels);
     network.on('afterDrawing', updateCommunityOverlay);
-    network.once('afterDrawing', () => { if (initialFitPending) fit(); });
+    network.once('afterDrawing', () => {
+      if (initialFitPending) fit();
+      performanceTracker?.markUIReady();
+    });
     for (const event of ['zoom','dragEnd','animationFinished']) network.on(event,rememberCurrentPresentation);
   }
   function fit() {
+    abortPerformanceForIntent();
     initialFitPending=false;
     if (!network) return;
     const ids = visibleGraph(view,state).nodes.map(n=>n.id);
@@ -254,6 +431,7 @@
     rememberCurrentPresentation();
   }
   function zoom(factor) {
+    abortPerformanceForIntent();
     initialFitPending=false;
     if (network) network.moveTo({scale:Math.max(.15,Math.min(3,network.getScale()*factor)),animation:false});
     refreshLabels();
@@ -414,6 +592,7 @@
     }
   }
   function dispatch(action, focus) {
+    abortPerformanceForIntent();
     const focusedControl = document.activeElement && document.activeElement.id;
     const captured = rememberPresentation(history,capturePresentation());
     const next = reduceHistory(view,captured,action);
@@ -460,6 +639,7 @@
   }
   document.addEventListener('scroll',rememberCurrentPresentation,true);
   function applySpacing(value) {
+    abortPerformanceForIntent();
     if (!['compact','balanced','spread'].includes(value)) return;
     spacing=value;
     history={...history,presentations:history.presentations.map(snapshot=>snapshot?{...snapshot,camera:null}:null)};
@@ -467,7 +647,7 @@
     fit();
   }
   $('group-spacing').addEventListener('change',event=>applySpacing(event.target.value));
-  function renderAppearance() { const snapshot=capturePresentation();render();restorePresentation(snapshot); }
+  function renderAppearance() { abortPerformanceForIntent();const snapshot=capturePresentation();render();restorePresentation(snapshot); }
   $('label-mode').addEventListener('change',event=>{labelMode=event.target.value==='selected'?'selected':'hubs';renderAppearance();});
   $('edge-visibility').addEventListener('change',event=>{edgesVisible=event.target.checked;renderAppearance();});
   $('edge-opacity').addEventListener('input',event=>{edgeOpacity=Math.max(.1,Math.min(1,Number(event.target.value)||.6));renderAppearance();});
@@ -498,6 +678,12 @@
   });
   $('start-exploring').addEventListener('click',()=>dispatch({type:'select',value:$('start-exploring').dataset.suggested},true));
   $('zoom-in').addEventListener('click',()=>zoom(1.25));$('zoom-out').addEventListener('click',()=>zoom(.8));$('fit').addEventListener('click',fit);
+  $('performance-run').addEventListener('click',runPerformanceMeasurement);
+  $('performance-stop').addEventListener('click',()=>{
+    if (!activePerformance) return;
+    activePerformance.stopRequested=true;
+    performanceTracker?.cancel();
+  });
   $('credits-open').addEventListener('click',()=>$('credits').showModal());
   $('credits-close').addEventListener('click',()=>$('credits').close());
   document.documentElement.lang=language;
@@ -505,4 +691,6 @@
   renderSourceHeader();
   renderCommunityLegend();
   render();
+  renderPerformanceStartup();
+  if (view.scale && !network) performanceTracker?.markUIReady();
 })();

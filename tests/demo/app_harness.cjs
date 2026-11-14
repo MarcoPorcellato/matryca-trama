@@ -6,9 +6,11 @@ const state = require('../../apps/synthetic_demo/web/state.js');
 const paths = require('../../apps/synthetic_demo/web/path.js');
 const i18n = require('../../apps/synthetic_demo/web/i18n.js');
 const theme = require('../../apps/synthetic_demo/web/theme.js');
+const performance = require('../../apps/synthetic_demo/web/performance.js');
 
-function mount(view, {renderer=true,draw=true}={}) {
-  const nodes = new Map(), listeners = new Map();
+function mount(view, {renderer=true,draw=true,reducedMotion=false,viewport={width:1280,height:900}}={}) {
+  const nodes = new Map(), listeners = new Map(), rafCallbacks=new Map(), timers=new Map();
+  let now=0,nextHandle=0;
   let document, network;
   class Element {
     constructor(tag='div') {
@@ -22,11 +24,25 @@ function mount(view, {renderer=true,draw=true}={}) {
     get scrollLeft() { return this.left; }
     append(...children) { this.children.push(...children); }
     replaceChildren(...children) { this.children=children;this.scrollTop=0;this.scrollLeft=0;this.rebuilds++; }
-    setAttribute(key,value) { this.attributes[key]=value; }
-    getAttribute(key) { return this.attributes[key] ?? null; }
-    getBoundingClientRect() { return {width:800,height:600}; }
-    addEventListener(type,fn) { this.listeners.set(type,fn); }
-    emit(type) { this.listeners.get(type)?.({target:this}); }
+    setAttribute(key,value) {
+      this.attributes[key]=String(value);
+      if(key.startsWith('data-'))this.dataset[key.slice(5).replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase())]=String(value);
+    }
+    getAttribute(key) {
+      if(key.startsWith('data-')) {
+        const dataKey=key.slice(5).replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase());
+        if(this.dataset[dataKey]!==undefined)return String(this.dataset[dataKey]);
+      }
+      return this.attributes[key] ?? null;
+    }
+    getBoundingClientRect() { return {left:100,top:200,right:900,bottom:800,width:800,height:600}; }
+    addEventListener(type,fn) { this.listeners.set(type,[...(this.listeners.get(type)||[]),fn]); }
+    removeEventListener(type,fn) { this.listeners.set(type,(this.listeners.get(type)||[]).filter(listener=>listener!==fn)); }
+    emit(type,options={}) {
+      const event={type,target:this,isTrusted:true,...options};
+      document.emit(type,event);
+      for(const fn of this.listeners.get(type)||[])fn(event);
+    }
     focus() { document.activeElement=this; }
     querySelectorAll(tag) {
       return this.children.flatMap(child=>typeof child==='object'
@@ -68,23 +84,38 @@ function mount(view, {renderer=true,draw=true}={}) {
   const categories=['note','project','journal','tag'].map(category=>Object.assign(new Element('input'),{dataset:{category}}));
   const page=new Element();
   const documentElement=new Element('html');documentElement.lang='en';documentElement.dataset={theme:'dark'};
-  document={activeElement:null,scrollingElement:page,documentElement,createElement:tag=>new Element(tag),
+  document={activeElement:null,scrollingElement:page,documentElement,hidden:false,createElement:tag=>new Element(tag),
     getElementById:id=>nodes.get(id),
     querySelectorAll:selector=>selector==='[data-context]'?contexts
       :selector==='[data-category]'?categories
       :selector.includes('data-i18n')?translatedNodes:[],
-    addEventListener:(type,fn)=>listeners.set(type,fn)};
+    addEventListener:(type,fn)=>listeners.set(type,[...(listeners.get(type)||[]),fn]),
+    removeEventListener:(type,fn)=>listeners.set(type,(listeners.get(type)||[]).filter(listener=>listener!==fn)),
+    emit:(type,event={})=>{for(const fn of listeners.get(type)||[])fn({...event,type,isTrusted:true});},
+    // Native dispatch can run a microtask checkpoint between listener callbacks.
+    emitNative:async(type,event={})=>{
+      for(const fn of [...(listeners.get(type)||[])]) {
+        if(!(listeners.get(type)||[]).includes(fn))continue;
+        fn({...event,type,isTrusted:true});
+        await new Promise(resolve=>setImmediate(resolve));
+      }
+    }};
   nodes.get('demo-data').textContent=JSON.stringify(view);
   class Network {
-    constructor(element,data) {network=this;this.data=data;this.camera={x:0,y:0,scale:1};this.events=new Map();this.onceEvents=new Map();this.moves=[];this.focuses=[];this.pending=null;}
+    constructor(element,data) {network=this;this.data=data;this.camera={x:0,y:0,scale:1};this.events=new Map();this.onceEvents=new Map();this.moves=[];this.focuses=[];this.pending=null;this.pendingDraw=null;}
     on(type,fn) {this.events.set(type,[...(this.events.get(type)||[]),fn]);}
+    off(type,fn) {this.events.set(type,(this.events.get(type)||[]).filter(listener=>listener!==fn));}
     once(type,fn) {this.onceEvents.set(type,fn);}
     emit(type,event={}) {for(const fn of this.events.get(type)||[])fn(event);const fn=this.onceEvents.get(type);this.onceEvents.delete(type);fn?.(event);}
     getScale() {return this.camera.scale;}
     getViewPosition() {return {x:this.camera.x,y:this.camera.y};}
     canvasToDOM(point) {return {x:point.x*this.camera.scale+400,y:point.y*this.camera.scale+300};}
-    // The bundled renderer leaves a pre-first-frame transition pending.
-    moveTo(options) {this.moves.push(options);Object.assign(this.camera,options.position, {scale:options.scale??this.camera.scale});}
+    // Renderer camera changes enqueue a separate asynchronous draw, as vis does.
+    moveTo(options) {
+      this.moves.push(options);Object.assign(this.camera,options.position, {scale:options.scale??this.camera.scale});
+      if(this.pendingDraw===null)this.pendingDraw=window.requestAnimationFrame(()=>{this.pendingDraw=null;this.redraw();});
+    }
+    redraw() {this.emit('afterDrawing');}
     fit() {this.moveTo({position:{x:0,y:0},scale:1,animation:false});}
     focus(id,options) {
       this.focuses.push(options);
@@ -112,9 +143,16 @@ function mount(view, {renderer=true,draw=true}={}) {
     },
   };
   class CustomEvent { constructor(type,{detail}={}) {this.type=type;this.detail=detail;} }
-  const window={document,TramaDemoState:state,TramaDemoPath:paths,TramaI18n:i18n,matchMedia:()=>({matches:false}),
+  const window={document,TramaDemoState:state,TramaDemoPath:paths,TramaI18n:i18n,TramaPerformance:performance,
+    performance:{now:()=>now},devicePixelRatio:2,innerWidth:viewport.width,innerHeight:viewport.height,
+    requestAnimationFrame:callback=>{const id=++nextHandle;rafCallbacks.set(id,callback);return id;},
+    cancelAnimationFrame:id=>rafCallbacks.delete(id),
+    setTimeout:(callback,delay)=>{const id=++nextHandle;timers.set(id,{callback,delay});return id;},
+    clearTimeout:id=>timers.delete(id),
+    matchMedia:query=>({matches:query.includes('reduced-motion')?reducedMotion:false}),
     CustomEvent,
     addEventListener:(type,fn)=>windowListeners.set(type,[...(windowListeners.get(type)||[]),fn]),
+    removeEventListener:(type,fn)=>windowListeners.set(type,(windowListeners.get(type)||[]).filter(listener=>listener!==fn)),
     dispatchEvent:event=>{for(const fn of windowListeners.get(event.type)||[])fn(event);},
     getComputedStyle:()=>({getPropertyValue:name=>colorTokens[documentElement.dataset.theme]?.[name]||''})};
   theme.attachTheme(window);
@@ -134,7 +172,15 @@ function mount(view, {renderer=true,draw=true}={}) {
     [['page',page],['list',nodes.get('node-list')],['details',nodes.get('details')]]
       .map(([key,node])=>[key,{x:node.scrollLeft,y:node.scrollTop}]))});
   const setTheme=value=>{const select=nodes.get('theme-select');select.value=value;select.emit('change');};
+  const advanceFrame=time=>{
+    now=time;
+    const frames=Array.from(rafCallbacks.entries());
+    for(const [id,callback] of frames)if(rafCallbacks.delete(id))callback(time);
+  };
+  const fireTimer=id=>{const timer=timers.get(id);if(timer){timers.delete(id);timer.callback();}};
+  const emitWindow=(type,event={})=>{for(const fn of windowListeners.get(type)||[])fn({...event,type,isTrusted:true});};
   return {nodes,network,document,page,contexts,window,click,select,search,setPresentation,presentation,setTheme,
-    scroll:()=>listeners.get('scroll')?.()};
+    advanceFrame,fireTimer,emitWindow,
+    scroll:()=>document.emit('scroll',{target:page})};
 }
 module.exports={mount};

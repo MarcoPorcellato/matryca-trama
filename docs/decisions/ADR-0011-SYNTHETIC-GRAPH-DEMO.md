@@ -52,3 +52,11 @@ interface text and system/light/dark palettes. Settings remain session-only;
 navigation and graph values remain unchanged. A versioned heterogeneous fixture
 replaces repeated equal-sized synthetic groups without changing analysis.
 Exact script hashes, pinned renderer and all source/privacy gates remain intact.
+
+The owner subsequently authorized [browser measurement and fixture v3](../superpowers/plans/2026-11-14-november-m1-browser-measurement.md),
+reviewed by Astra Medium at entry. Admit fixed `web/performance.js` as a
+repository-owned asset. Observe startup and explicitly requested bounded camera
+motion on synthetic data only; preserve presentation and interruption handling.
+Scheduling and renderer-event cadence are not display FPS or general capacity
+qualification. No persistence, outbound transport, new dependency or source
+admission follows.

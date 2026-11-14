@@ -8,6 +8,11 @@
 
 ### Added
 
+- Add local browser startup and bounded opt-in rendering-cadence diagnostics
+  for synthetic data, with interruption handling and restored presentation.
+  Fixture v3 adds a connected heterogeneous backbone, corridors and sparse
+  components without changing topology analysis or enabling real graphs.
+
 - Add session-only English/Italian interface text and system/light/dark
   palettes, preserving graph navigation and fictional page titles. Vary the
   bounded synthetic Atlas fixture without changing topology analysis.

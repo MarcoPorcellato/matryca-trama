@@ -19,6 +19,11 @@ The subsequent local synthetic candidate includes topology communities and
 These are presentation observations, not consumer qualification, real-graph
 capacity, accessibility conformance or released application support.
 
+The [fixture-v3 browser measurement record](2026-11-14-november-m1-browser-measurement.md)
+tracks navigation-relative startup and controlled rendering-event cadence on
+synthetic data. These proxy measurements do not establish displayed FPS,
+larger-capacity support or a new source-admission claim.
+
 ## Historical published baseline — 2026-10-25
 
 - Published main: `d21f2adb2101ce5fae222f6235925c1d66ece126`, tree

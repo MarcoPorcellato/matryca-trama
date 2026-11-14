@@ -91,6 +91,17 @@
         <div id="graph" role="img" aria-label="Interactive graph; equivalent navigation is available in the node list" data-i18n-aria-label="graph.canvas.aria"></div>
         <div id="community-overlay" aria-hidden="true"></div>
         <div id="empty" class="empty" hidden><span>∅</span><h3 data-i18n="graph.empty.heading">No nodes in this view</h3><p data-i18n="graph.empty.text">Try another search or reset the filters.</p></div>
+        <details id="performance-panel" class="performance-panel" hidden>
+          <summary data-i18n="performance.summary">Browser measurement</summary>
+          <p id="performance-instructions" data-i18n="performance.instructions">Startup reports a UI-ready proxy after the fitted renderer draws and the next animation frame. It does not measure display-ready or GPU completion. The opt-in check moves and zooms the camera for 3 seconds; it does not change graph data or layout.</p>
+          <div class="performance-controls">
+            <button id="performance-run" type="button" disabled data-i18n="performance.run">Run 3-second motion check</button>
+            <button id="performance-stop" type="button" disabled data-i18n="performance.stop">Stop</button>
+          </div>
+          <p id="performance-startup" class="performance-startup" data-status="pending" aria-live="polite" data-i18n="performance.startup.pending">Waiting for the initial fitted draw and next animation frame.</p>
+          <p id="performance-status" class="performance-status" role="status" aria-live="polite" data-i18n="performance.startup.pending">Waiting for the initial fitted draw and next animation frame.</p>
+          <pre id="performance-report" class="performance-report" data-status="pending" role="region" aria-label="Measurement report" data-i18n-aria-label="performance.report.aria">{"status":"pending"}</pre>
+        </details>
         <div class="graph-footer"><span data-i18n="graph.footer">Drag to explore. Select to discover.</span><div class="zoom" role="group" aria-label="Map controls" data-i18n-aria-label="graph.controls.aria"><button id="zoom-out" aria-label="Zoom out" data-i18n-aria-label="graph.zoom_out">−</button><button id="fit" aria-label="Fit graph" data-i18n-aria-label="graph.fit">⊡</button><button id="zoom-in" aria-label="Zoom in" data-i18n-aria-label="graph.zoom_in">+</button></div></div>
       </section>
       <aside class="inspector panel" aria-label="Node details" data-i18n-aria-label="inspector.aria">

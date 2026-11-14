@@ -723,6 +723,52 @@ legend {
 }
 #community-overlay { position:absolute; inset:0; overflow:hidden; pointer-events:none }
 .community-marker { position:absolute; transform:translate(-50%,-50%); color:var(--marker-text); background:var(--overlay-surface); border:1px solid var(--graph-meta-text); border-radius:4px; padding:2px 4px; font:600 11px system-ui; line-height:1; white-space:nowrap }
+.performance-panel {
+  position:absolute;
+  z-index:3;
+  top:60px;
+  right:16px;
+  width:min(330px,calc(100% - 32px));
+  max-height:176px;
+  overflow:auto;
+  box-sizing:border-box;
+  padding:8px 10px;
+  border:1px solid var(--graph-meta-text);
+  border-radius:8px;
+  color:var(--graph-text);
+  background:var(--graph-footer-surface);
+  backdrop-filter:blur(10px);
+  font-size:9px;
+  line-height:1.35
+}
+.performance-panel[hidden] { display:none }
+.performance-panel summary { cursor:pointer;font-weight:650 }
+.performance-panel p { margin:6px 0;color:var(--graph-footer-text) }
+.performance-controls { display:flex;gap:6px;flex-wrap:wrap }
+.performance-controls button {
+  border:1px solid var(--zoom-border);
+  border-radius:5px;
+  padding:4px 7px;
+  color:var(--graph-text);
+  background:var(--graph-totals-surface);
+  font:inherit;
+  cursor:pointer
+}
+.performance-controls button:disabled { opacity:.55;cursor:not-allowed }
+.performance-controls button:focus-visible { outline:2px solid var(--graph-selected);outline-offset:2px }
+.performance-report {
+  max-height:74px;
+  overflow:auto;
+  margin:5px 0 0;
+  padding:5px;
+  border-radius:4px;
+  background:var(--graph-totals-surface);
+  color:var(--graph-text);
+  font:8px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere
+}
+.performance-startup,.performance-status { overflow-wrap:anywhere }
 .graph-footer {
   position:absolute;
   bottom:15px;

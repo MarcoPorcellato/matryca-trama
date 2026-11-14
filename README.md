@@ -143,6 +143,20 @@ still estimated from links alone, without using generator membership. The
 [presentation design](docs/superpowers/specs/2026-11-14-november-m1-language-theme.md)
 records this distinction and the session-only controls.
 
+The version-3 fixture adds a connected backbone of unequal dense regions,
+bridging chains, high-degree hubs, isolated pages and pairs. Analysis still
+uses links and page markers alone; the layout remains radial.
+
+Open **Browser measurement** in the scale view for the local startup proxy and
+an optional **Run 3-second motion check**. The check briefly pans/zooms the current
+view and then restores it. Stop or interact to end it early. Reduced-motion
+preference disables motion checks. Hidden or resized views produce an
+interrupted/unavailable result, rather than a successful number. Results stay
+in the session and include fixture/view/settings context. RAF scheduling and
+renderer draw-event cadence measure different things; neither certifies
+display FPS, real-vault capacity or performance on another machine. See the
+[measurement protocol](docs/superpowers/plans/2026-11-14-november-m1-browser-measurement.md).
+
 ForceAtlas2 was evaluated alongside Parser LENS's visualization ideas. This
 increment keeps a static layout: the existing renderer's `forceAtlas2Based`
 solver would require a separately verified opt-in stop/reset lifecycle.
