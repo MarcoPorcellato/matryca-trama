@@ -1,6 +1,10 @@
 # Matryca Trama
 
-Matryca Trama is a calm, local-first sidecar for understanding and safely improving Logseq graphs. It is designed for both Logseq OG and Logseq DB, with Nodi as its friendly companion layer.
+Matryca Trama is a local-first project for understanding Logseq graphs and
+reviewing possible improvements. The current runnable experience is an offline
+demo with fictional data. The next proposed product step focuses on read-only
+Logseq OG exploration; real-graph integration, Logseq DB and Nodi retain
+separate development and admission gates.
 
 This public repository contains the Community foundation, historical synthetic
 read experiments, and a restricted Python client of published Plumber contracts.
@@ -14,7 +18,13 @@ implementation details.
 
 ## Current status
 
-Published `main` observed on 2026-10-25 is
+Published `main` observed on 2026-11-14 was
+`b2a58311abb0f9c38b25f111a3d35e39adb8bbbd`; Foundation and Python contracts
+checks passed at that head. The local release-readiness candidate also carries
+an unreleased Credits accessible-name fix. See the [release-readiness plan](docs/superpowers/plans/2026-11-14-next-release-readiness.md)
+for its proposed sequence and remaining gates.
+
+The published `main` snapshot observed on 2026-10-25 was
 `d21f2adb2101ce5fae222f6235925c1d66ece126`. It includes a content-free domain
 port and restricted outer Plumber client. The [owner admission](docs/contracts/PLUMBER_SOURCE_ADMISSION.md#current-owner-admission--2026-10-24)
 covers only the jointly bound read/topology profiles of the original Plumber

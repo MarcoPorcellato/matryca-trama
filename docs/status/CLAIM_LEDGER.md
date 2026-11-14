@@ -5,7 +5,16 @@ This ledger records current capability claims under the
 release-support matrix. Every entry must retain its exact scope, revision,
 evidence, and limitations.
 
-## Observed published baseline — 2026-10-25
+## Current observation — 2026-11-14
+
+Live public main is `b2a58311abb0f9c38b25f111a3d35e39adb8bbbd`.
+Its ordinary Foundation and Python contracts checks passed. It includes the
+fictional navigation demo and PR #46 dependency maintenance. This observation
+does not rebind specialized producer qualification to current main, admit real
+graphs or establish a Trama application release. The next-release assessment
+and local candidate are recorded in the [release plan](../superpowers/plans/2026-11-14-next-release-readiness.md).
+
+## Historical published baseline — 2026-10-25
 
 - Published main: `d21f2adb2101ce5fae222f6235925c1d66ece126`, tree
   `2b2e11c5937f350139e6ee46b2dde13a750a609b`.
@@ -30,7 +39,7 @@ evidence, and limitations.
   `f1dacc9b30c993b2b69a48c20e73281732e781b3`. See
   [the sanitized receipt](receipts/2026-09-05-v0-anchor-audit.md). Initial
   sandbox fetch was blocked; the coordinator subsequently refreshed remote state
-  with one elevated fetch (exit 0). Current-head qualification was blocked at
+  with one elevated fetch (exit 0). Qualification of that historical candidate was blocked at
   that audit; later exact-head evidence is recorded separately below.
 
 ## Claims
@@ -49,9 +58,9 @@ evidence, and limitations.
 | `V0-FOUNDATION-001` | Documented | Public source-available foundation, PolyForm Noncommercial boundary, governance, and fork-safe policy checks exist. | Not assigned by this ledger. | Foundation specification and repository policy files. | Reverify mutable GitHub settings and exact-head checks. |
 | `V0-SOURCE-001` | Implemented | `9905e8a` contains bounded Python contracts, core, Parser bridge, Plumber bridge, and synthetic OG adapter source. | None. | Repository tree at `9905e8a`. | Implementation is not current-head qualification or publication. |
 | `V1-BASELINE-001` | Qualified baseline | Synthetic OG fixtures cover `graph.identify`, `page.read`, and complete ordered `block.subtree.read.complete`. | `862c5c89157f28c1985cde6145fc2c8af04a70b4` | Baseline evidence record linked above. | No user graph, host, DB, write, event, Shadow, sync, export, recovery, UI, performance, distribution, or network claim. |
-| `V1-CURRENT-001` | Blocked | Qualify one exact current head with locked local and hosted evidence. | None. | No current-head evidence record. | Complete V0 reconciliation, then execute the V1 plan. |
+| `V1-CURRENT-001` | Historical blocker | Qualify the candidate selected at that planning date with locked local and hosted evidence. | None at entry. | Historical pre-qualification entry; see V1-CURRENT-002 for the later result. | Retained history, not a fresh blocker or current-main qualification claim. |
 | `V1-PR-001` | Qualified PR evidence | Synthetic OG fixtures only: `graph.identify`, `page.read`, and complete ordered `block.subtree.read.complete`. | `49aae4f21b1f466604f74a4d1d66b5cdc02933d4` | [Hosted PR-head evidence](../spikes/evidence/python-read-contract-v1/49aae4f21b1f466604f74a4d1d66b5cdc02933d4.md) | PR evidence; not merged-main or release support. Unsupported profiles remain excluded. |
-| `V1-CURRENT-002` | Qualified current head | Synthetic OG fixtures only: `graph.identify`, `page.read`, and complete ordered `block.subtree.read.complete`. | `a3411df1989095abdea708526843bfcfe10b9c49` | [Main reconciliation receipt](receipts/2026-09-05-v1-main-reconciliation.md) | Dependency Review is PR-scoped; identical trees corroborate provenance only. No user vault, host, DB, write, event, sync, export, recovery, UI, performance, distribution, or release claim. |
+| `V1-CURRENT-002` | Qualified historical head | Synthetic OG fixtures only: `graph.identify`, `page.read`, and complete ordered `block.subtree.read.complete`. | `a3411df1989095abdea708526843bfcfe10b9c49` | [Main reconciliation receipt](receipts/2026-09-05-v1-main-reconciliation.md) | Dependency Review is PR-scoped; identical trees corroborate provenance only. No user vault, host, DB, write, event, sync, export, recovery, UI, performance, distribution, or release claim. |
 | `V2-CONTRACT-001` | Implemented | Bounded `trama.logseq.read/v1` source and rejection tests exist. | None. | Repository tree at `9905e8a`; baseline evidence covers only the bounded slice. | Contract is not frozen or published. |
 | `V3-PARSER-001` | Blocked | Qualify exact public Parser versions and package-root symbols. | None. | Candidate profile only. | Requires V1 and V2 plus cross-repository evidence. |
 | `V4-PLUMBER-001` | Blocked | Qualify Trama consumption of a released public Plumber profile. | None. | Historical synthetic Trama helper tests only. | Requires the canonical Plumber artifact, immutable public profile, and exact Trama, Parser, and Plumber revisions. |

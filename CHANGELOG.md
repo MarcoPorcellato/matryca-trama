@@ -2,7 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Give the Credits dialog an accessible name in the local candidate; this change is not yet published.
+
 ### Added
+
+- Add an offline fictional graph demo with search and filters, accessible navigation, in-memory view history, focused connections, and path finding. It does not add a user-graph source or supported application.
 
 - Add a separate unsupported maintainer-local synthetic diagnostic with exact producer provisioning, independent native preflight controls and fixed privacy-safe reporting; CI runs only its offline unit tests, and no user-graph or broader admission is granted.
 

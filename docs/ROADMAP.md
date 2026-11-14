@@ -26,9 +26,18 @@ synthetically qualified as described below; it grants no permission to inspect
 an arbitrary graph. A future real-vault capability profile remains
 separate work in [Plumber #654](https://github.com/MarcoPorcellato/matryca-plumber/issues/654).
 
+## Release readiness — 2026-11-14
+
+Published `main` was observed at `b2a58311abb0f9c38b25f111a3d35e39adb8bbbd`;
+Foundation and Python contracts checks passed at that head. A local candidate
+contains an unreleased Credits accessible-name correction. The [release-readiness
+plan](superpowers/plans/2026-11-14-next-release-readiness.md) records the proposed
+sequence and separate review, source-admission and publication gates. It is not an
+accepted public ADR or a release.
+
 ## Observed implementation and evidence — 2026-10-25
 
-Published main is `d21f2adb2101ce5fae222f6235925c1d66ece126`, tree
+The main snapshot observed on 2026-10-25 was `d21f2adb2101ce5fae222f6235925c1d66ece126`, tree
 `2b2e11c5937f350139e6ee46b2dde13a750a609b`. The original **Product-M1**
 (epistemic Blocks 2–3 and conditional review presentation) remains incomplete.
 It is distinct from the later **Producer-M1/M2/M3** sequence:
@@ -68,7 +77,8 @@ captures. Captures remain session-only and bounded with their navigation entry;
 map and scroll interactions do not add steps. Changed layouts clamp scrolling
 to current content. Camera changes are immediate, avoiding a renderer race when
 interrupting an animation before its first frame. This slice grants no source
-or runtime capability; its branch review/CI remain separate from main status.
+or runtime capability. The slice subsequently merged in PR #45 at
+`0f5f8be`.
 
 The owner-authorized [Focus connections slice](superpowers/specs/2026-10-27-synthetic-focus-connections-design.md)
 adds a derived one-hop presentation scope, not a topology/source profile.
@@ -89,8 +99,8 @@ including invented annotations and accessible status text. This copy update
 preserves topology, history behavior, legal notices and source-admission gates.
 
 Ordinary offline tests and browser checks establish only the exact demo source.
-The source branch requires its own review/CI; documentation alone does not
-establish a merged head or release. Original Product-M1, Block 3, real OG/DB,
+The demo slices merged in PRs #38–#43 and #45; each source revision
+requires its own evidence, and their merges do not establish a release. Original Product-M1, Block 3, real OG/DB,
 payload, performance and distribution retain their independent gates. Existing
 MA evidence is historical; this demo neither reruns nor expands it.
 
