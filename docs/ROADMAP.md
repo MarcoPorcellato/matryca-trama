@@ -40,6 +40,12 @@ markers and session-only appearance controls. The full Atlas and path semantics
 remain intact. ForceAtlas2-based relaxation was evaluated and deferred; this
 does not complete the other November M1 acceptance criteria or establish a release.
 
+The [language/theme continuation](status/2026-11-14-november-m1-language-theme.md)
+adds session-only English/Italian and system/light/dark controls, plus a
+heterogeneous version-2 synthetic fixture. It preserves navigation and the
+topology analysis algorithm. Instrumented browser performance and broader
+device/accessibility acceptance remain open; no real graph is admitted.
+
 Published `main` was observed at `b2a58311abb0f9c38b25f111a3d35e39adb8bbbd`;
 Foundation and Python contracts checks passed at that head. A local candidate
 contains an unreleased Credits accessible-name correction. The [release-readiness

@@ -18,30 +18,34 @@ class ScaleScenarioTests(unittest.TestCase):
         second = generate_fixture()
 
         self.assertEqual(first, second)
-        self.assertEqual(FIXTURE_VERSION, "m1-scale-v1")
+        self.assertEqual(FIXTURE_VERSION, "m1-scale-v2")
         self.assertEqual(FIXTURE_SEED, 20261114)
         self.assertEqual(len(first.pages), 1200)
         self.assertEqual(sum(not page.materialized for page in first.pages), 120)
         self.assertEqual(sum(page.is_journal for page in first.pages), 120)
-        self.assertEqual(len(first.references), 2376)
+        self.assertEqual(sum(not page.materialized and page.is_journal for page in first.pages), 0)
+        self.assertEqual(len(first.references), 2038)
+        self.assertLessEqual(len(first.references), 3600)
         self.assertEqual(len({page.id for page in first.pages}), 1200)
+        self.assertTrue(all(page.id.startswith("m1v2-p") for page in first.pages))
 
     def test_scale_projection_excludes_journals_before_layout_and_retains_missing(self):
         view = scale_view()
 
         self.assertTrue(view["synthetic"])
         self.assertTrue(view["scale"])
-        self.assertEqual(view["fixtureVersion"], "m1-scale-v1")
+        self.assertEqual(view["fixtureVersion"], "m1-scale-v2")
         self.assertEqual(view["fixtureSeed"], 20261114)
         self.assertEqual(view["sourceNodeCount"], 1200)
-        self.assertEqual(view["sourceReferenceCount"], 2376)
+        self.assertEqual(view["sourceReferenceCount"], 2038)
         self.assertEqual(view["journalCount"], 120)
         self.assertEqual(view["atlasNodeCount"], 1080)
-        self.assertEqual(view["atlasReferenceCount"], 2112)
+        self.assertEqual(view["atlasReferenceCount"], 1918)
         self.assertEqual(len(view["nodes"]), 1080)
-        self.assertEqual(len(view["edges"]), 2112)
+        self.assertEqual(len(view["edges"]), 1918)
         self.assertEqual(sum(not node["materialized"] for node in view["nodes"]), 120)
         self.assertTrue(all(not node["journal"] for node in view["nodes"]))
+        self.assertEqual(view["sourceReferenceCount"] - view["atlasReferenceCount"], 120)
         visible_ids = {node["id"] for node in view["nodes"]}
         self.assertTrue(
             all(edge["from"] in visible_ids and edge["to"] in visible_ids for edge in view["edges"])
@@ -52,11 +56,14 @@ class ScaleScenarioTests(unittest.TestCase):
         nodes = {node["id"]: node for node in view["nodes"]}
         communities = view["communities"]
         self.assertEqual(sum(group["size"] for group in communities), 1080)
-        self.assertEqual(len(communities), 24)
-        self.assertEqual([group["size"] for group in communities], [45] * 24)
+        self.assertGreater(len(communities), 1)
+        community_sizes = {group["size"] for group in communities}
+        self.assertGreater(len(community_sizes), 1)
+        self.assertLess(min(community_sizes), max(community_sizes))
         self.assertEqual(len({group["id"] for group in communities}), len(communities))
         self.assertEqual(len({group["label"] for group in communities}), len(communities))
         self.assertTrue(all(group["label"].startswith("Community ") for group in communities))
+        self.assertGreaterEqual(len({node["degree"] for node in nodes.values()}), 6)
         for group in communities:
             members = [node for node in nodes.values() if node["communityId"] == group["id"]]
             self.assertEqual(len(members), group["size"])

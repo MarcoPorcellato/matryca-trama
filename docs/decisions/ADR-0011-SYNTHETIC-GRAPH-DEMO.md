@@ -45,3 +45,10 @@ relaxation using the already pinned renderer. No automatic physics, new asset,
 source interpretation or source/client admission follows.
 Ordinary tests and browser functional verification exercise fictional data
 only. Broader consumer admission and programme completion remain separate.
+
+The subsequent owner-authorized [language/theme continuation](../superpowers/specs/2026-11-14-november-m1-language-theme.md)
+adds fixed repository-owned `web/i18n.js` and `web/theme.js`, English/Italian
+interface text and system/light/dark palettes. Settings remain session-only;
+navigation and graph values remain unchanged. A versioned heterogeneous fixture
+replaces repeated equal-sized synthetic groups without changing analysis.
+Exact script hashes, pinned renderer and all source/privacy gates remain intact.

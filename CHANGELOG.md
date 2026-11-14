@@ -8,6 +8,10 @@
 
 ### Added
 
+- Add session-only English/Italian interface text and system/light/dark
+  palettes, preserving graph navigation and fictional page titles. Vary the
+  bounded synthetic Atlas fixture without changing topology analysis.
+
 - Replace the synthetic-scale grid with bounded topology-derived community
   layout and session-only map appearance controls. Communities are estimates;
   source topology and full-Atlas paths remain intact. ForceAtlas2-based runtime

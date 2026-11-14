@@ -55,10 +55,16 @@ exact evidence and independent remaining gates.
 
 ## Try the fictional graph demo
 
-The English-language local synthetic demo renders an invented graph with search, category and
+The local synthetic demo renders an invented graph with search, category and
 personal/work filters, node details, visible-neighbor navigation and a
 keyboard-accessible node list. It reuses the vis-network renderer family used
 by Parser LENS, with all assets bundled locally and no Parser import.
+
+The interface starts in English; the header offers English/Italian and
+system/light/dark appearance. These choices last only for the current session.
+Switching them preserves your selection, path, map position and navigation
+history. Fictional page titles stay unchanged; third-party license texts remain
+verbatim.
 
 Select a node and use Focus connections to show it with its immediate visible
 neighbors, fitted together. Show all returns to nodes matching the current
@@ -129,6 +135,13 @@ fits the current layout. Scroll snapshots remain where their content permits.
 **Reset appearance** restores the default map settings without resetting the
 selected page, path endpoints or navigation history. Overview group markers
 keep a screen-sized label; the text legend supplies group names and hub titles.
+
+The version-2 fixture varies group sizes, internal links and bridges. The
+previous equal-sized clusters came from repeated synthetic source structure;
+their circular arrangement also reflected the static ring layout. Groups are
+still estimated from links alone, without using generator membership. The
+[presentation design](docs/superpowers/specs/2026-11-14-november-m1-language-theme.md)
+records this distinction and the session-only controls.
 
 ForceAtlas2 was evaluated alongside Parser LENS's visualization ideas. This
 increment keeps a static layout: the existing renderer's `forceAtlas2Based`

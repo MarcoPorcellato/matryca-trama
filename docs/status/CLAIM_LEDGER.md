@@ -14,6 +14,11 @@ does not rebind specialized producer qualification to current main, admit real
 graphs or establish a Trama application release. The next-release assessment
 and local candidate are recorded in the [release plan](../superpowers/plans/2026-11-14-next-release-readiness.md).
 
+The subsequent local synthetic candidate includes topology communities and
+[session-only language/theme controls with fixture version 2](2026-11-14-november-m1-language-theme.md).
+These are presentation observations, not consumer qualification, real-graph
+capacity, accessibility conformance or released application support.
+
 ## Historical published baseline — 2026-10-25
 
 - Published main: `d21f2adb2101ce5fae222f6235925c1d66ece126`, tree

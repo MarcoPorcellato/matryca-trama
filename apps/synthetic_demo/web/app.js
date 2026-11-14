@@ -5,7 +5,14 @@
   const { initialHistory, historyState, reduceHistory, historyPresentation, rememberPresentation,
     visibleGraph, neighbors, suggestedNode } = window.TramaDemoState;
   const { shortestPath } = window.TramaDemoPath;
-  const categories = { note:['Note','#78dfbb'],project:['Project','#b5a0fc'],journal:['Journal','#7bb5fa'],tag:['Tag','#e6c17a'] };
+  const categories = {
+    note:{label:'node.category.note',token:'--graph-node-note',fallback:'#78dfbb'},
+    project:{label:'node.category.project',token:'--graph-node-project',fallback:'#b5a0fc'},
+    journal:{label:'node.category.journal',token:'--graph-node-journal',fallback:'#7bb5fa'},
+    tag:{label:'node.category.tag',token:'--graph-node-tag',fallback:'#e6c17a'},
+  };
+  let language = 'en';
+  const t = (key, vars) => window.TramaI18n.translate(language,key,vars);
   const byId = new Map(view.nodes.map(n => [n.id,n]));
   const $ = id => document.getElementById(id);
   let history = initialHistory();
@@ -14,11 +21,38 @@
   let presenting = false, initialFitPending = true;
   const communities = view.communities || [];
   const communityById = new Map(communities.map((group,index)=>[group.id,{...group,index}]));
-  const palette = ['#78dfbb','#b5a0fc','#7bb5fa','#e6c17a','#ed9fb1','#9bd5df'];
+  const defaultCommunityPalette = ['#78dfbb','#b5a0fc','#7bb5fa','#e6c17a','#ed9fb1','#9bd5df'];
+  let palette = defaultCommunityPalette.slice();
+  let rendererPalette = {
+    text:'#bfced7',edge:'#365363',selected:'#f2fff8',path:'#ffe5ab',background:'#0d1722',
+    category:Object.fromEntries(Object.entries(categories).map(([key,value])=>[key,value.fallback])),
+  };
+  function cssColor(name, fallback) {
+    if (typeof window.getComputedStyle !== 'function') return fallback;
+    const value=window.getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return value || fallback;
+  }
+  function readRendererPalette() {
+    palette=defaultCommunityPalette.map((fallback,index)=>cssColor('--graph-community-'+(index+1),fallback));
+    rendererPalette={
+      text:cssColor('--graph-text','#bfced7'),
+      edge:cssColor('--graph-edge','#365363'),
+      selected:cssColor('--graph-selected','#f2fff8'),
+      path:cssColor('--graph-path','#ffe5ab'),
+      background:cssColor('--graph-background','#0d1722'),
+      category:Object.fromEntries(Object.entries(categories).map(([key,value])=>[key,cssColor(value.token,value.fallback)])),
+    };
+  }
+  function categoryColor(category) {
+    return rendererPalette.category[category] || rendererPalette.category.note;
+  }
+  function categoryLabel(category) {
+    return t(categories[category]?.label || 'node.category.note');
+  }
   let spacing = 'balanced', labelMode = 'hubs', edgesVisible = true, edgeOpacity = .6;
   function nodeColor(node) {
     const group = communityById.get(node.communityId);
-    return group ? palette[group.index % palette.length] : categories[node.category][1];
+    return group ? palette[group.index % palette.length] : categoryColor(node.category);
   }
   function nodePosition(node) {
     const group=communityById.get(node.communityId);
@@ -42,7 +76,7 @@
     const path=shortestPath(visibleGraph(view,state),state.pathStart,state.pathEnd);
     const pathNodes=new Set(path.nodeIds);
     graphNodes.update(view.nodes.map(node=>({id:node.id,label:nodeLabel(node,pathNodes),
-      font:{size:labelFont(),color:pathNodes.has(node.id)?'#ffe5ab':'#bfced7'}})));
+      font:{size:labelFont(),color:pathNodes.has(node.id)?rendererPalette.path:rendererPalette.text}})));
     updateCommunityOverlay();
   }
   function updateCommunityOverlay() {
@@ -69,18 +103,10 @@
     $('categories').hidden=true;
     $('list-pagination').hidden=false;
     $('inspector-note').hidden=true;
-    $('subtitle').textContent='Explore a deterministic fictional graph.';
-    $('source-status').textContent =
-      'Fictional Atlas: '+view.sourceNodeCount+' source pages; '+view.journalCount+' journal pages excluded from this view.';
+    $('subtitle').textContent=t('intro.scale_subtitle');
   }
   if (view.scale && communities.length) {
     $('community-settings').hidden=false;
-    $('community-legend').replaceChildren(...communities.map(group=>{
-      const hub=byId.get(group.hubId);
-      const item=element('li','',group.label+' — '+countLabel(group.size,'page')+(hub?' · Hub: '+hub.label:''));
-      item.style.color=palette[communityById.get(group.id).index % palette.length];
-      return item;
-    }));
   }
   function scrollTargets() {
     return {page:document.scrollingElement,list:$('node-list'),details:$('details')};
@@ -108,18 +134,107 @@
     if (text !== undefined) node.textContent = text;
     return node;
   }
+  function applyStaticTranslations() {
+    const selector='[data-i18n], [data-i18n-aria-label], [data-i18n-placeholder], [data-i18n-title]';
+    for (const node of document.querySelectorAll(selector)) {
+      if (node.dataset.i18n) node.textContent=t(node.dataset.i18n);
+      for (const [dataKey,attribute] of [['i18nAriaLabel','aria-label'],['i18nPlaceholder','placeholder'],['i18nTitle','title']]) {
+        if (node.dataset[dataKey]) node.setAttribute(attribute,t(node.dataset[dataKey]));
+      }
+    }
+  }
+  function renderSourceHeader() {
+    $('subtitle').textContent=t(view.scale?'intro.scale_subtitle':'intro.subtitle');
+    if (view.scale) {
+      $('source-status-text').textContent=t('source.scale',{
+        sources:t('count.source_page',{count:view.sourceNodeCount}),
+        journals:t('count.journal_page',{count:view.journalCount}),
+      });
+      $('source-fictional').hidden=true;
+    } else {
+      $('source-status-text').textContent=t('source.no_graph');
+      $('source-fictional').hidden=false;
+    }
+  }
+  function renderCommunityLegend() {
+    if (!view.scale || !communities.length) return;
+    const legend=$('community-legend');
+    const scrollTop=legend.scrollTop;
+    legend.replaceChildren(...communities.map(group=>{
+      const meta=communityById.get(group.id), hub=byId.get(group.hubId);
+      const hubLabel=hub?t('community.legend.hub',{label:hub.label}):'';
+      const name=t('community.name',{index:meta.index+1});
+      const item=element('li','',t('community.legend.item',{
+        name,pages:countLabel(group.size,'page'),hub:hubLabel,
+      }));
+      item.style.color=palette[meta.index % palette.length];
+      return item;
+    }));
+    legend.scrollTop=scrollTop;
+  }
+  function setLanguage(value) {
+    const next=value==='it'?'it':'en';
+    $('language-select').value=next;
+    if (language===next) return;
+    const snapshot=capturePresentation();
+    const legendScroll=$('community-legend').scrollTop;
+    language=next;
+    document.documentElement.lang=language;
+    applyStaticTranslations();
+    renderSourceHeader();
+    renderCommunityLegend();
+    render();
+    for (const [key,node] of Object.entries(scrollTargets())) {
+      node.scrollLeft=snapshot.scroll[key].x;node.scrollTop=snapshot.scroll[key].y;
+    }
+    $('community-legend').scrollTop=legendScroll;
+  }
+  function repaintRendererPalette() {
+    readRendererPalette();
+    renderCommunityLegend();
+    const selectedNode=byId.get(state.selected);
+    if (selectedNode) $('node-category').style.color=categoryColor(selectedNode.category);
+    if (!network || !graphNodes || !graphEdges) return;
+    const current=visibleGraph(view,state);
+    const path=shortestPath(current,state.pathStart,state.pathEnd);
+    const pathNodes=new Set(path.nodeIds), pathEdges=new Set(path.edgeIds);
+    graphNodes.update(view.nodes.map(node=>{
+      const color=nodeColor(node), onPath=pathNodes.has(node.id);
+      return {id:node.id,
+        color:{background:color,border:onPath?rendererPalette.path:color,
+          highlight:{background:color,border:rendererPalette.selected},
+          hover:{background:color,border:rendererPalette.selected}},
+        font:{size:labelFont(),color:onPath?rendererPalette.path:rendererPalette.text}};
+    }));
+    graphEdges.update(view.edges.map(edge=>{
+      const onPath=pathEdges.has(edge.id);
+      return {id:edge.id,color:{
+        color:onPath?rendererPalette.path:rendererPalette.edge,
+        highlight:rendererPalette.selected,hover:rendererPalette.selected,
+        opacity:view.scale?edgeOpacity:1,
+      }};
+    }));
+    if (typeof network.setOptions==='function') network.setOptions({
+      nodes:{font:{color:rendererPalette.text,strokeColor:rendererPalette.background}},
+      edges:{color:{color:rendererPalette.edge,highlight:rendererPalette.selected,hover:rendererPalette.selected}},
+    });
+  }
+  readRendererPalette();
+  $('language-select').value=language;
+  $('language-select').addEventListener('change',event=>setLanguage(event.target.value));
+  window.addEventListener('trama-theme-change',repaintRendererPalette);
   if (window.vis && window.vis.Network && window.vis.DataSet) {
     graphNodes = new window.vis.DataSet(view.nodes.map(n => ({
       id:n.id,label:view.scale?(n.hub?n.label:''):n.label,...nodePosition(n),shape:'dot',size:9+Math.sqrt(n.degree)*3,
       title:element('span','',n.label),borderWidth:1.4,
       color:{background:nodeColor(n),border:nodeColor(n),
-        highlight:{background:nodeColor(n),border:'#f2fff8'},hover:{background:nodeColor(n),border:'#e4fff1'}},
+        highlight:{background:nodeColor(n),border:rendererPalette.selected},hover:{background:nodeColor(n),border:rendererPalette.selected}},
     })));
     graphEdges = new window.vis.DataSet(view.edges.map(e => ({...e})));
     network = new window.vis.Network($('graph'), {nodes:graphNodes,edges:graphEdges}, {
       autoResize:true,layout:{randomSeed:42},physics:false,
-      nodes:{font:{size:13,color:'#bfced7',face:'system-ui',strokeWidth:3,strokeColor:'#0d1722'}},
-      edges:{width:1,color:{color:'#365363',highlight:'#9adfc8',hover:'#6e9d94'},smooth:false,selectionWidth:2},
+      nodes:{font:{size:13,color:rendererPalette.text,face:'system-ui',strokeWidth:3,strokeColor:rendererPalette.background}},
+      edges:{width:1,color:{color:rendererPalette.edge,highlight:rendererPalette.selected,hover:rendererPalette.selected},smooth:false,selectionWidth:2},
       interaction:{hover:true,tooltipDelay:250,keyboard:false,zoomView:true,dragView:true,multiselect:false},
     });
     network.on('click', event => { if (event.nodes.length) dispatch({type:'select',value:event.nodes[0]},false); });
@@ -153,16 +268,16 @@
     return button;
   }
   function countLabel(count, singular) {
-    return count+' '+singular+(count===1?'':'s');
+    return t('count.'+singular,{count});
   }
   function renderPath(current, path) {
     const selected = current.nodes.find(node=>node.id===state.selected);
     $('use-selected-start').disabled=!selected;$('use-selected-end').disabled=!selected;
-    $('path-selected-hint').textContent=selected ? 'Selected page: '+selected.label
-      : current.nodes.length ? 'Select a page on the map or in the list first.'
-      : 'No pages in this view. Change or reset filters, then select a page.';
+    $('path-selected-hint').textContent=selected ? t('path.selected_hint.selected',{label:selected.label})
+      : current.nodes.length ? t('path.selected_hint.initial')
+      : t('path.selected_hint.no_pages');
     for (const [id, value] of [['path-start',state.pathStart],['path-end',state.pathEnd]]) {
-      const placeholder = element('option','',current.nodes.length?'Choose a page…':'No pages in this view');
+      const placeholder = element('option','',current.nodes.length?t('path.placeholder.choose'):t('path.placeholder.no_pages'));
       placeholder.value='';
       $(id).replaceChildren(placeholder,...current.nodes.map(node=>{
         const option=element('option','',node.label);option.value=node.id;return option;
@@ -171,19 +286,23 @@
     }
     $('clear-path').disabled=!state.pathStart && !state.pathEnd;
     $('path-scope').textContent=state.scope==='connections'
-      ? 'Focus connections limits the route. Show all widens the view and keeps your search and filters.'
-      : 'Search and filters limit the route, including every intermediate page.';
-    let result='Choose a start and an end page.', summary='Choose two pages';
+      ? t('path.scope.focused') : t('path.scope.filtered');
+    let result=t('path.result.choose'), summary=t('path.summary.choose_two');
     if (!current.nodes.length) {
-      result='No pages in this view. Change or reset filters to find a path.';summary='No pages in this view';
+      result=t('path.result.no_pages');summary=t('path.summary.no_pages');
     } else if (path.status==='found') {
-      result=path.edgeIds.length ? 'Shortest path in this view: '+countLabel(path.edgeIds.length,'link')+'.' : 'Same page: 0 links.';
-      summary=countLabel(path.edgeIds.length,'link')+' · '+countLabel(path.nodeIds.length,'page')+' highlighted';
+      result=path.edgeIds.length
+        ? t('path.result.shortest',{links:countLabel(path.edgeIds.length,'link')})
+        : t('path.result.same');
+      summary=t('path.summary.found',{
+        links:countLabel(path.edgeIds.length,'link'),pages:countLabel(path.nodeIds.length,'page'),
+      });
     } else if (path.status==='unreachable') {
-      result='No path in this view. '+(state.scope==='connections'?'Try Show all or change filters.':'Change filters to explore another view.');
-      summary='No path in this view';
+      result=t(state.scope==='connections'?'path.result.unreachable.focused':'path.result.unreachable.all');
+      summary=t('path.summary.no_path');
     } else if (state.pathStart || state.pathEnd) {
-      result=state.pathStart?'Choose an end page.':'Choose a start page.';summary='Choose one more page';
+      result=t(state.pathStart?'path.result.choose_end':'path.result.choose_start');
+      summary=t('path.summary.choose_one_more');
     }
     $('path-summary').textContent=summary;$('path-result').textContent=result;
     $('path-steps').replaceChildren(...path.nodeIds.map(id=>element('li','',byId.get(id).label)));
@@ -200,11 +319,17 @@
       || (document.activeElement.id === 'start-exploring' ? state.selected : null));
     $('history-back').disabled=history.index===0;
     $('history-forward').disabled=history.index===history.entries.length-1;
-    $('history-position').textContent=(history.index+1)+' / '+history.entries.length;
-    $('history-position').setAttribute('aria-label','Step '+(history.index+1)+' of '+history.entries.length);
+    $('history-position').textContent=t('history.position.text',{
+      current:history.index+1,total:history.entries.length,
+    });
+    $('history-position').setAttribute('aria-label',t('history.position.aria',{
+      current:history.index+1,total:history.entries.length,
+    }));
     $('node-count').textContent=current.nodes.length;$('edge-count').textContent=current.edges.length;
     $('list-count').textContent=countLabel(current.nodes.length,'node');
-    $('view-title').textContent=view.scale?'Synthetic Atlas':{all:'The whole picture',work:'The work perspective',personal:'The personal perspective'}[state.context];
+    $('view-title').textContent=t(view.scale?'graph.title.atlas':{
+      all:'graph.title.all',work:'graph.title.work',personal:'graph.title.personal',
+    }[state.context]);
     $('empty').hidden=current.nodes.length!==0;
     $('search').value=state.query;
     document.querySelectorAll('[data-context]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.context===state.context)));
@@ -217,23 +342,28 @@
       $('list-previous').disabled=listPage===0;
       $('list-next').disabled=listPage===lastPage;
       $('list-position').textContent=current.nodes.length
-        ? (listPage*pageSize+1)+'–'+Math.min((listPage+1)*pageSize,current.nodes.length)+' of '+current.nodes.length
-        : '0 of 0';
+        ? t('list.position',{
+          first:listPage*pageSize+1,
+          last:Math.min((listPage+1)*pageSize,current.nodes.length),
+          total:current.nodes.length,
+        }) : t('list.position.empty');
     }
-    if (!current.nodes.length) $('node-list').append(element('p','no-neighbors','No results. Try a different filter.'));
+    if (!current.nodes.length) $('node-list').append(element('p','no-neighbors',t('list.no_results')));
     if (network) {
       graphNodes.update(view.nodes.map(n=>{
         const onPath=pathNodes.has(n.id), color=nodeColor(n);
         return {id:n.id,hidden:!ids.has(n.id),label:nodeLabel(n,pathNodes),borderWidth:onPath?3:1.4,
-          font:{size:labelFont(),color:onPath?'#ffe5ab':'#bfced7'},
-          color:{background:color,border:onPath?'#ffd68a':color,
-            highlight:{background:color,border:onPath?'#ffd68a':'#f2fff8'},
-            hover:{background:color,border:onPath?'#ffd68a':'#e4fff1'}}};
+          font:{size:labelFont(),color:onPath?rendererPalette.path:rendererPalette.text},
+          color:{background:color,border:onPath?rendererPalette.path:color,
+            highlight:{background:color,border:rendererPalette.selected},
+            hover:{background:color,border:rendererPalette.selected}}};
       }));
       graphEdges.update(view.edges.map(e=>{
         const onPath=pathEdges.has(e.id);
         return {id:e.id,hidden:!ids.has(e.from)||!ids.has(e.to)||!edgesVisible,width:onPath?3:1,
-          color:{color:onPath?'#ffd68a':'#365363',highlight:onPath?'#ffd68a':'#9adfc8',hover:onPath?'#ffd68a':'#6e9d94',opacity:view.scale?edgeOpacity:1}};
+          color:{color:onPath?rendererPalette.path:rendererPalette.edge,
+            highlight:rendererPalette.selected,hover:rendererPalette.selected,
+            opacity:view.scale?edgeOpacity:1}};
       }));
       if (state.selected) network.selectNodes([state.selected]);else network.unselectAll();
     }
@@ -242,26 +372,42 @@
     $('focus-connections').setAttribute('aria-pressed',String(state.scope==='connections'));
     $('show-all').disabled=state.scope!=='connections';
     $('scope-description').textContent=!node
-      ? (current.nodes.length?'Select a node on the map or in the list first.':'No nodes match. Change or reset filters, then select a node.')
-      : state.scope==='connections'?'Connections of '+node.label:'All nodes matching your filters';
+      ? (current.nodes.length?t('scope.description.initial'):t('scope.description.none'))
+      : state.scope==='connections'?t('scope.description.connections',{label:node.label})
+        : t('scope.description.all');
     $('inspector-empty').hidden=Boolean(node);$('details').hidden=!node;
     const suggestion=suggestedNode(view,state);
     $('start-exploring').disabled=!suggestion;
     $('start-exploring').dataset.suggested=suggestion?suggestion.id:'';
-    $('start-exploring').textContent=suggestion?'Explore '+suggestion.label:'Change the filters';
+    $('start-exploring').textContent=suggestion
+      ? t('inspector.empty.start',{label:suggestion.label})
+      : t('inspector.empty.change_filters');
     if (suggestion) $('start-exploring').append(element('span','','→'));
     if (node) {
       const group=communityById.get(node.communityId);
-      $('node-community').textContent=group ? group.label+(node.hub?' · Hub':'') : '';
-      $('node-label').textContent=node.label;$('node-description').textContent=node.description ?? 'No description available.';
-      $('node-category').textContent=view.scale?(node.materialized===false?'Missing page':'Page'):categories[node.category][0];$('node-category').style.color=categories[node.category][1];
-      $('node-spaces').replaceChildren(...node.spaces.map(s=>element('span','',s==='work'?'Work':'Personal')));
+      $('node-community').textContent=group
+        ? t('community.name',{index:group.index+1})+(node.hub?t('community.hub'):'') : '';
+      $('node-label').textContent=node.label;
+      $('node-description').textContent=node.description ?? t('node.description.missing');
+      $('node-category').textContent=view.scale
+        ? t(node.materialized===false?'node.category.missing':'node.category.page')
+        : categoryLabel(node.category);
+      $('node-category').style.color=categoryColor(node.category);
+      $('node-spaces').replaceChildren(...node.spaces.map(space=>element('span','',
+        t(space==='work'?'node.space.work':'node.space.personal'))));
       const adjacent = neighbors(current,node.id);
       $('neighbor-count').textContent=adjacent.length;
       $('neighbors').replaceChildren(...adjacent.map(id=>nodeButton(byId.get(id),false,true)));
-      if (!adjacent.length) $('neighbors').append(element('p','no-neighbors',state.scope==='connections'?'No visible neighbors. Use Show all to explore other nodes.':'No visible neighbors. Change the filters or explore another node.'));
+      if (!adjacent.length) $('neighbors').append(element('p','no-neighbors',
+        t(state.scope==='connections'?'connections.none.focused':'connections.none.filtered')));
     }
-    $('status').textContent=countLabel(current.nodes.length,'node')+' and '+countLabel(current.edges.length,'link')+' visible'+(node?'. Selected: '+node.label:'')+'. Step '+(history.index+1)+' of '+history.entries.length+(state.scope==='connections'?'. Focused connections':'. All matching nodes');
+    $('status').textContent=t('status.summary',{
+      nodes:countLabel(current.nodes.length,'node'),
+      links:countLabel(current.edges.length,'link'),
+      selection:node?t('status.selected',{label:node.label}):'',
+      step:history.index+1,total:history.entries.length,
+      scope:t(state.scope==='connections'?'status.scope.focused':'status.scope.all'),
+    });
     if (focused && ids.has(focused)) {
       const button = Array.from($('node-list').querySelectorAll('button')).find(b=>b.dataset.nodeId===focused);
       if (button) button.focus({preventScroll:true});
@@ -354,5 +500,9 @@
   $('zoom-in').addEventListener('click',()=>zoom(1.25));$('zoom-out').addEventListener('click',()=>zoom(.8));$('fit').addEventListener('click',fit);
   $('credits-open').addEventListener('click',()=>$('credits').showModal());
   $('credits-close').addEventListener('click',()=>$('credits').close());
+  document.documentElement.lang=language;
+  applyStaticTranslations();
+  renderSourceHeader();
+  renderCommunityLegend();
   render();
 })();

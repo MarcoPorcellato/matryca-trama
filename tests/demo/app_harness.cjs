@@ -4,6 +4,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const state = require('../../apps/synthetic_demo/web/state.js');
 const paths = require('../../apps/synthetic_demo/web/path.js');
+const i18n = require('../../apps/synthetic_demo/web/i18n.js');
+const theme = require('../../apps/synthetic_demo/web/theme.js');
 
 function mount(view, {renderer=true,draw=true}={}) {
   const nodes = new Map(), listeners = new Map();
@@ -21,6 +23,7 @@ function mount(view, {renderer=true,draw=true}={}) {
     append(...children) { this.children.push(...children); }
     replaceChildren(...children) { this.children=children;this.scrollTop=0;this.scrollLeft=0;this.rebuilds++; }
     setAttribute(key,value) { this.attributes[key]=value; }
+    getAttribute(key) { return this.attributes[key] ?? null; }
     getBoundingClientRect() { return {width:800,height:600}; }
     addEventListener(type,fn) { this.listeners.set(type,fn); }
     emit(type) { this.listeners.get(type)?.({target:this}); }
@@ -34,12 +37,42 @@ function mount(view, {renderer=true,draw=true}={}) {
   for(const [,id] of html.matchAll(/\bid="([^"]+)"/g)) {
     const element=new Element();element.id=id;nodes.set(id,element);
   }
+  const translatedNodes=[];
+  for(const match of html.matchAll(/<([a-z][a-z0-9-]*)\b([^>]*)>/gi)) {
+    const [,tag,rawAttributes]=match;
+    const attributes=Object.fromEntries(Array.from(rawAttributes.matchAll(/([a-z][a-z0-9-]*)="([^"]*)"/gi),item=>[item[1],item[2]]));
+    const id=attributes.id;
+    const translationAttributes=Object.keys(attributes).filter(key=>key==='data-i18n'||key.startsWith('data-i18n-'));
+    if (!id && !translationAttributes.length) continue;
+    const element=id?(nodes.get(id)||new Element(tag)):new Element(tag);
+    element.tag=tag;
+    element.dataset={};
+    for(const [key,value] of Object.entries(attributes)) {
+      element.setAttribute(key,value);
+      if(key.startsWith('data-')) {
+        const dataKey=key.slice(5).replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase());
+        element.dataset[dataKey]=value;
+      }
+    }
+    if(id) {element.id=id;nodes.set(id,element);}
+    if('value' in attributes)element.value=attributes.value;
+    if('checked' in attributes)element.checked=true;
+    if('hidden' in attributes)element.hidden=true;
+    const close=html.indexOf('</'+tag+'>',match.index+match[0].length);
+    if(close>=0 && !html.slice(match.index+match[0].length,close).includes('<')) {
+      element.textContent=html.slice(match.index+match[0].length,close);
+    }
+    if(translationAttributes.length)translatedNodes.push(element);
+  }
   const contexts=['all','work','personal'].map(context=>Object.assign(new Element('button'),{dataset:{context}}));
   const categories=['note','project','journal','tag'].map(category=>Object.assign(new Element('input'),{dataset:{category}}));
   const page=new Element();
-  document={activeElement:null,scrollingElement:page,createElement:tag=>new Element(tag),
+  const documentElement=new Element('html');documentElement.lang='en';documentElement.dataset={theme:'dark'};
+  document={activeElement:null,scrollingElement:page,documentElement,createElement:tag=>new Element(tag),
     getElementById:id=>nodes.get(id),
-    querySelectorAll:selector=>selector==='[data-context]'?contexts:categories,
+    querySelectorAll:selector=>selector==='[data-context]'?contexts
+      :selector==='[data-category]'?categories
+      :selector.includes('data-i18n')?translatedNodes:[],
     addEventListener:(type,fn)=>listeners.set(type,fn)};
   nodes.get('demo-data').textContent=JSON.stringify(view);
   class Network {
@@ -62,9 +95,29 @@ function mount(view, {renderer=true,draw=true}={}) {
     finishAnimation() {if(this.pending)this.camera=this.pending;this.pending=null;this.emit('animationFinished');}
     selectNodes() {}
     unselectAll() {}
+    setOptions(options) {this.options={...this.options,...options};}
   }
   class DataSet {constructor(items){this.items=new Map(items.map(item=>[item.id,item]));} update(items){for(const item of items)this.items.set(item.id,{...this.items.get(item.id),...item});} }
-  const window={TramaDemoState:state,TramaDemoPath:paths,matchMedia:()=>({matches:false})};
+  const windowListeners=new Map();
+  const colorTokens={
+    dark:{
+      '--graph-node-note':'#78dfbb','--graph-node-project':'#b5a0fc','--graph-node-journal':'#7bb5fa','--graph-node-tag':'#e6c17a',
+      '--graph-text':'#e6edf3','--graph-edge':'#78909c','--graph-selected':'#c8f9e4','--graph-path':'#ffe5ab','--graph-background':'#0d1722',
+      '--graph-community-1':'#78dfbb','--graph-community-2':'#b5a0fc','--graph-community-3':'#7bb5fa','--graph-community-4':'#e6c17a','--graph-community-5':'#f49e9e','--graph-community-6':'#78d4db',
+    },
+    light:{
+      '--graph-node-note':'#006c50','--graph-node-project':'#6443a5','--graph-node-journal':'#145b9d','--graph-node-tag':'#805707',
+      '--graph-text':'#172a2a','--graph-edge':'#526b65','--graph-selected':'#006c50','--graph-path':'#805707','--graph-background':'#eaf4f0',
+      '--graph-community-1':'#006c50','--graph-community-2':'#6443a5','--graph-community-3':'#145b9d','--graph-community-4':'#805707','--graph-community-5':'#a02f3b','--graph-community-6':'#006b75',
+    },
+  };
+  class CustomEvent { constructor(type,{detail}={}) {this.type=type;this.detail=detail;} }
+  const window={document,TramaDemoState:state,TramaDemoPath:paths,TramaI18n:i18n,matchMedia:()=>({matches:false}),
+    CustomEvent,
+    addEventListener:(type,fn)=>windowListeners.set(type,[...(windowListeners.get(type)||[]),fn]),
+    dispatchEvent:event=>{for(const fn of windowListeners.get(event.type)||[])fn(event);},
+    getComputedStyle:()=>({getPropertyValue:name=>colorTokens[documentElement.dataset.theme]?.[name]||''})};
+  theme.attachTheme(window);
   if(renderer)window.vis={Network,DataSet};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../apps/synthetic_demo/web/app.js'),'utf8'),{window,document});
   if(draw)network?.emit('afterDrawing');
@@ -80,7 +133,8 @@ function mount(view, {renderer=true,draw=true}={}) {
   const presentation=()=>({camera:network?{...network.camera}:null,scroll:Object.fromEntries(
     [['page',page],['list',nodes.get('node-list')],['details',nodes.get('details')]]
       .map(([key,node])=>[key,{x:node.scrollLeft,y:node.scrollTop}]))});
-  return {nodes,network,document,page,contexts,click,select,search,setPresentation,presentation,
+  const setTheme=value=>{const select=nodes.get('theme-select');select.value=value;select.emit('change');};
+  return {nodes,network,document,page,contexts,window,click,select,search,setPresentation,presentation,setTheme,
     scroll:()=>listeners.get('scroll')?.()};
 }
 module.exports={mount};

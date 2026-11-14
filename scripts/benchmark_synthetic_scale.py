@@ -10,7 +10,7 @@ import resource
 import sys
 from time import perf_counter
 
-from apps.synthetic_demo.scale_scenario import generate_fixture, map_fixture
+from apps.synthetic_demo.scale_scenario import FIXTURE_VERSION, FIXTURE_SEED, generate_fixture, map_fixture
 from trama_core.exploration import build_view
 
 
@@ -31,11 +31,13 @@ def main():
     rss_bytes = peak if sys.platform == "darwin" else peak * 1024
     print(json.dumps({
         "measurement": "november-m1-python-only-v1",
+        "fixture_version": FIXTURE_VERSION, "fixture_seed": FIXTURE_SEED,
         "platform": platform.system(), "machine": platform.machine(),
         "python": platform.python_version(),
         "source_pages": len(graph.pages), "source_references": len(graph.references),
         "atlas_pages": len(atlas.pages), "atlas_references": len(atlas.references),
         "communities": len(atlas.communities),
+        "community_sizes": sorted(community.size for community in atlas.communities),
         "inter_community_references": sum(
             membership[edge.source_id] != membership[edge.target_id]
             for edge in atlas.references

@@ -1,6 +1,9 @@
 # November M1 — community layout evidence
 
 Local synthetic candidate, 2026-11-14, continuing commit `47d16fc`.
+This records fixture version 1 and its original checks. The later
+[language/theme continuation](2026-11-14-november-m1-language-theme.md) records
+version 2 and supersedes the pending language/theme statement below.
 The [community design](../superpowers/specs/2026-11-14-november-m1-communities.md)
 replaces that first increment's grid. No MA, producer or real graph was run.
 

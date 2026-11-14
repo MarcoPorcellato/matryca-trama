@@ -101,6 +101,13 @@ with explicit app import/dynamic-import/path-escape checks and negative tests.
 These narrow composition exceptions grant no package, real graph, producer,
 OS-isolation, payload, DB, release or general network authority.
 
+The [language/theme continuation](../superpowers/specs/2026-11-14-november-m1-language-theme.md)
+admits the fixed repository-owned browser assets `web/i18n.js` and
+`web/theme.js` through that same builder and exact-byte CSP. Their settings are
+session-only presentation state, never source annotations or stored graph state.
+The bounded versioned heterogeneous fixture changes synthetic data only; it
+adds no analysis input, package direction or transport permission.
+
 Logseq OG Markdown is authoritative for OG workflows. Native Logseq DB storage
 is authoritative for DB workflows. Derived data, exports, caches, and Shadow
 state never silently replace either source.

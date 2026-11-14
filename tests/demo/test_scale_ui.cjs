@@ -97,7 +97,7 @@ test('scale list is bounded and selection is revealed when history travels', () 
   app.click('history-back');
   assert.ok(list().some(row => row.dataset.nodeId === 'n150'));
   assert.equal(app.nodes.get('list-position').textContent,'101–200 of 205');
-  assert.match(app.nodes.get('source-status').textContent,/210 source pages; 5 journal pages excluded/);
+  assert.match(app.nodes.get('source-status-text').textContent,/210 source pages; 5 journal pages excluded/);
 });
 
 test('scale endpoints beyond the first list page use the complete Atlas', () => {

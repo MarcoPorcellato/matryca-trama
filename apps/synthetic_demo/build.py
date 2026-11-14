@@ -39,8 +39,10 @@ def render_document(scenario: str = "demo") -> str:
         raise ValueError("renderer integrity mismatch")
     scripts = [
         renderer.decode().replace("\r\n", "\n"),
+        (HERE / "web/i18n.js").read_text(),
         (HERE / "web/state.js").read_text(),
         (HERE / "web/path.js").read_text(),
+        (HERE / "web/theme.js").read_text(),
         (HERE / "web/app.js").read_text(),
     ]
     if any("</script" in source.lower() for source in scripts):
