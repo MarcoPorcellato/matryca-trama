@@ -1,15 +1,16 @@
 """Immutable, bounded view values for Trama's internal Atlas exploration."""
 
 from dataclasses import dataclass
-from math import asin, cos, floor, pi, sin
+from math import ceil, sqrt
 
 MAX_PAGES = 1_200
 MAX_REFERENCES = 3_600
 MAX_COMMUNITY_PASSES = 12
 BASE_LAYOUT_BOUND = 3_360
 MAX_LAYOUT_BOUND = 4_200
-NODE_RING_SPACING = 70
+NODE_LAYER_SPACING = 70
 COMMUNITY_GAP = 80
+_LayoutAdjacency = dict[str, set[str]] | dict[str, dict[str, int]]
 
 
 def _identifier(value: str) -> None:
@@ -378,97 +379,506 @@ def _coarsen_communities(
     )
 
 
-def _member_radius(size: int) -> int:
-    remaining = size - 1
-    ring = 1
-    while remaining > 0:
-        remaining -= max(1, floor(2 * pi * ring))
-        ring += 1
-    return (ring - 1) * NODE_RING_SPACING
+def _connected_layers(
+    root: str, nodes: set[str], adjacency: _LayoutAdjacency
+) -> list[list[str]]:
+    """Return deterministic BFS layers without recursion or graph-wide pairs."""
+
+    queue = [root]
+    depth = {root: 0}
+    cursor = 0
+    while cursor < len(queue):
+        page_id = queue[cursor]
+        cursor += 1
+        neighbors = adjacency[page_id]
+        neighbor_ids = neighbors.keys() if isinstance(neighbors, dict) else neighbors
+        for neighbor in sorted(neighbor_ids):
+            if neighbor in nodes and neighbor not in depth:
+                depth[neighbor] = depth[page_id] + 1
+                queue.append(neighbor)
+    layers = [[] for _ in range(max(depth.values(), default=-1) + 1)]
+    for page_id in queue:
+        layers[depth[page_id]].append(page_id)
+    return layers
 
 
-def _ring_capacity(center_radius: int, member_radius: int) -> int:
-    minimum_distance = 2 * member_radius + COMMUNITY_GAP
-    if center_radius <= 0 or minimum_distance >= 2 * center_radius:
-        return 1
-    minimum_angle = 2 * asin(minimum_distance / (2 * center_radius))
-    return max(1, floor(2 * pi / minimum_angle))
+def _barycenter_score(
+    page_id: str,
+    adjacent_layer: set[str],
+    ranks: dict[str, int],
+    adjacency: _LayoutAdjacency,
+) -> tuple[float, str]:
+    neighbors = adjacency[page_id]
+    items = (
+        neighbors.items()
+        if isinstance(neighbors, dict)
+        else ((item, 1) for item in neighbors)
+    )
+    adjacent = tuple(
+        (neighbor, weight) for neighbor, weight in items if neighbor in adjacent_layer
+    )
+    total = sum(weight for _, weight in adjacent)
+    barycenter = (
+        sum(ranks[neighbor] * weight for neighbor, weight in adjacent) / total
+        if total
+        else float(ranks[page_id])
+    )
+    return barycenter, page_id
 
 
-def _community_centers(groups: tuple[tuple[str, ...], ...]) -> dict[str, tuple[int, int]]:
-    """Pack community centres on concentric rings within the base envelope."""
+def _ordered_layers(
+    layers: list[list[str]], adjacency: _LayoutAdjacency
+) -> list[list[str]]:
+    """Apply two bounded, stable barycenter passes to adjacent BFS layers."""
 
-    ordered = sorted(groups, key=lambda group: (-len(group), min(group)))
-    result: dict[str, tuple[int, int]] = {}
-    if len(ordered) == 1:
-        return {page_id: (0, 0) for page_id in ordered[0]}
-    offset = 0
-    ring_index = 0
-    previous_radius: int | None = None
-    previous_member_radius = 0
-    while offset < len(ordered):
-        current_member_radius = _member_radius(len(ordered[offset]))
-        if previous_radius is None:
-            center_radius = BASE_LAYOUT_BOUND - current_member_radius
+    ordered = [sorted(layer) for layer in layers]
+    if len(ordered) < 3:
+        return ordered
+    for _ in range(2):
+        ranks = {
+            page_id: rank
+            for layer in ordered
+            for rank, page_id in enumerate(layer)
+        }
+        for depth in range(1, len(ordered)):
+            previous = set(ordered[depth - 1])
+            ordered[depth].sort(
+                key=lambda page_id: _barycenter_score(
+                    page_id, previous, ranks, adjacency
+                )
+            )
+            ranks.update({page_id: rank for rank, page_id in enumerate(ordered[depth])})
+        ranks.update(
+            {
+                page_id: rank
+                for layer in ordered
+                for rank, page_id in enumerate(layer)
+            }
+        )
+        for depth in range(len(ordered) - 2, 0, -1):
+            following = set(ordered[depth + 1])
+            ordered[depth].sort(
+                key=lambda page_id: _barycenter_score(
+                    page_id, following, ranks, adjacency
+                )
+            )
+            ranks.update({page_id: rank for rank, page_id in enumerate(ordered[depth])})
+    return ordered
+
+
+def _member_component_positions(
+    root: str, nodes: set[str], adjacency: dict[str, set[str]]
+) -> dict[str, tuple[float, float]]:
+    """Place one connected member fragment in folded rectangular BFS bands."""
+
+    layers = _ordered_layers(_connected_layers(root, nodes, adjacency), adjacency)
+    band_sizes: list[tuple[int, int]] = []
+    for layer in layers:
+        columns = max(1, ceil(sqrt(len(layer))))
+        rows = (len(layer) + columns - 1) // columns
+        band_sizes.append((columns * NODE_LAYER_SPACING, rows * NODE_LAYER_SPACING))
+    target_width = max(
+        max((width for width, _ in band_sizes), default=NODE_LAYER_SPACING),
+        ceil(sqrt(sum(width * height for width, height in band_sizes))),
+    )
+    rows_of_bands: list[list[int]] = []
+    row_width = 0
+    for index, (width, _) in enumerate(band_sizes):
+        if rows_of_bands and row_width + width > target_width:
+            rows_of_bands.append([])
+            row_width = 0
+        if not rows_of_bands:
+            rows_of_bands.append([])
+        rows_of_bands[-1].append(index)
+        row_width += width
+
+    positions: dict[str, tuple[float, float]] = {}
+    previous_row_top = -NODE_LAYER_SPACING / 2
+    previous_row_height = 0
+    previous_last_center = 0.0
+    for row_index, band_indices in enumerate(rows_of_bands):
+        row_height = max(band_sizes[index][1] for index in band_indices)
+        row_top = previous_row_top + previous_row_height
+        direction = 1 if row_index % 2 == 0 else -1
+        if row_index == 0:
+            first_index = band_indices[0]
+            band_left = -band_sizes[first_index][0] / 2
         else:
-            center_radius = previous_radius - previous_member_radius - current_member_radius - COMMUNITY_GAP
-        if center_radius < current_member_radius:
-            center_radius = current_member_radius
-        capacity = _ring_capacity(center_radius, current_member_radius)
-        count = min(capacity, len(ordered) - offset)
-        phase = (pi / count) if ring_index % 2 and count > 1 else 0.0
-        for index in range(count):
-            group = ordered[offset + index]
-            angle = phase + 2 * pi * index / count
-            center_x = round(center_radius * cos(angle))
-            center_y = round(center_radius * sin(angle))
-            for page_id in group:
-                result[page_id] = (center_x, center_y)
-        offset += count
-        previous_radius = center_radius
-        previous_member_radius = current_member_radius
-        ring_index += 1
-    return result
+            first_width = band_sizes[band_indices[0]][0]
+            band_left = previous_last_center - first_width / 2
+        previous_band_left: float | None = None
+        previous_band_width = 0
+        for offset, band_index in enumerate(band_indices):
+            layer = layers[band_index]
+            width = band_sizes[band_index][0]
+            if offset:
+                band_left = (
+                    previous_band_left + previous_band_width
+                    if direction > 0
+                    else previous_band_left - width
+                )
+            band_top = row_top
+            columns = width // NODE_LAYER_SPACING
+            for index, page_id in enumerate(layer):
+                slot_row, slot_column = divmod(index, columns)
+                if slot_row % 2:
+                    slot_column = columns - 1 - slot_column
+                if direction < 0:
+                    slot_column = columns - 1 - slot_column
+                positions[page_id] = (
+                    band_left + NODE_LAYER_SPACING / 2 + slot_column * NODE_LAYER_SPACING,
+                    band_top + NODE_LAYER_SPACING / 2 + slot_row * NODE_LAYER_SPACING,
+                )
+            previous_last_center = band_left + width / 2
+            previous_band_left = band_left
+            previous_band_width = width
+        previous_row_top = row_top
+        previous_row_height = row_height
+    return positions
 
 
 def _member_positions(
-    group: tuple[str, ...],
-    hub_page_id: str,
-    adjacency: dict[str, set[str]],
-    center: tuple[int, int],
-) -> dict[str, tuple[int, int]]:
-    ordered = sorted(
+    group: tuple[str, ...], hub_page_id: str, adjacency: dict[str, set[str]]
+) -> dict[str, tuple[float, float]]:
+    """Place the hub-rooted fragment and shelf-pack any disconnected fragments."""
+
+    remaining = set(group)
+    member_roots = sorted(
         (page_id for page_id in group if page_id != hub_page_id),
-        key=lambda page_id: (-len(adjacency[page_id]), page_id),
+        key=lambda page_id: (-len(adjacency[page_id] & remaining), page_id),
     )
-    positions = {hub_page_id: center}
-    offset = 0
-    ring = 1
-    while offset < len(ordered):
-        count = min(max(1, floor(2 * pi * ring)), len(ordered) - offset)
-        phase = pi / count if ring % 2 and count > 1 else 0.0
-        radius = ring * NODE_RING_SPACING
-        for index in range(count):
-            page_id = ordered[offset + index]
-            angle = phase + 2 * pi * index / count
-            positions[page_id] = (
-                center[0] + round(radius * cos(angle)),
-                center[1] + round(radius * sin(angle)),
-            )
-        offset += count
-        ring += 1
+    next_root = 0
+    fragments: list[tuple[str, dict[str, tuple[float, float]], tuple[int, int, int, int]]] = []
+    while remaining:
+        if hub_page_id in remaining:
+            root = hub_page_id
+        else:
+            while member_roots[next_root] not in remaining:
+                next_root += 1
+            root = member_roots[next_root]
+            next_root += 1
+        layers = _connected_layers(root, remaining, adjacency)
+        members = {page_id for layer in layers for page_id in layer}
+        remaining.difference_update(members)
+        points = _member_component_positions(root, members, adjacency)
+        min_x = min(x for x, _ in points.values())
+        max_x = max(x for x, _ in points.values())
+        min_y = min(y for _, y in points.values())
+        max_y = max(y for _, y in points.values())
+        left = ceil(max(0.0, -min_x)) + NODE_LAYER_SPACING // 2
+        right = ceil(max(0.0, max_x)) + NODE_LAYER_SPACING // 2
+        top = ceil(max(0.0, -min_y)) + NODE_LAYER_SPACING // 2
+        bottom = ceil(max(0.0, max_y)) + NODE_LAYER_SPACING // 2
+        fragments.append((root, points, (left, right, top, bottom)))
+
+    hub_fragment = next(fragment for fragment in fragments if fragment[0] == hub_page_id)
+    other_fragments = sorted(
+        (fragment for fragment in fragments if fragment[0] != hub_page_id),
+        key=lambda fragment: (-len(fragment[1]), fragment[0]),
+    )
+    ordered = [hub_fragment, *other_fragments]
+    sizes = [
+        (bounds[0] + bounds[1], bounds[2] + bounds[3])
+        for _, _, bounds in ordered
+    ]
+    target_width = max(
+        max((width for width, _ in sizes), default=NODE_LAYER_SPACING),
+        ceil(sqrt(sum(width * height for width, height in sizes))),
+    )
+    placements: list[tuple[float, float]] = [(0.0, 0.0)] * len(ordered)
+    first_left, _, first_top, _ = ordered[0][2]
+    cursor_x = -first_left + sizes[0][0]
+    row_top = -first_top
+    row_height = sizes[0][1]
+    for index in range(1, len(ordered)):
+        width, height = sizes[index]
+        if cursor_x + width > -first_left + target_width:
+            row_top += row_height
+            cursor_x = -first_left
+            row_height = 0
+        left, _, top, _ = ordered[index][2]
+        placements[index] = (cursor_x + left, row_top + top)
+        cursor_x += width
+        row_height = max(row_height, height)
+    result: dict[str, tuple[float, float]] = {}
+    for (root, points, _), (offset_x, offset_y) in zip(ordered, placements):
+        for page_id, (x, y) in points.items():
+            result[page_id] = (x + offset_x, y + offset_y)
+    return result
+
+
+def _group_bounds(points: dict[str, tuple[float, float]]) -> tuple[int, int, int, int]:
+    """Return an asymmetric 1.25-inflated member bbox with a fixed clearance."""
+
+    min_x = min(x for x, _ in points.values())
+    max_x = max(x for x, _ in points.values())
+    min_y = min(y for _, y in points.values())
+    max_y = max(y for _, y in points.values())
+    return (
+        ceil(max(0.0, -min_x) * 1.25) + COMMUNITY_GAP,
+        ceil(max(0.0, max_x) * 1.25) + COMMUNITY_GAP,
+        ceil(max(0.0, -min_y) * 1.25) + COMMUNITY_GAP,
+        ceil(max(0.0, max_y) * 1.25) + COMMUNITY_GAP,
+    )
+
+
+def _quotient_adjacency(
+    groups: tuple[tuple[str, ...], ...],
+    owner: dict[str, str],
+    adjacency: dict[str, set[str]],
+) -> dict[str, dict[str, int]]:
+    quotient = {min(group): {} for group in groups}
+    for page_id, neighbors in adjacency.items():
+        for neighbor in neighbors:
+            if page_id < neighbor:
+                left = owner[page_id]
+                right = owner[neighbor]
+                if left != right:
+                    quotient[left][right] = quotient[left].get(right, 0) + 1
+                    quotient[right][left] = quotient[right].get(left, 0) + 1
+    return quotient
+
+
+def _quotient_layer_bands(
+    layer: list[str], bounds: dict[str, tuple[int, int, int, int]]
+) -> tuple[list[list[str]], list[int], list[int], int, int]:
+    """Make width-aware columns and height-aware peer stacks for one BFS layer."""
+
+    area = sum(
+        (bounds[key][0] + bounds[key][1]) * (bounds[key][2] + bounds[key][3])
+        for key in layer
+    )
+    max_height = max(bounds[key][2] + bounds[key][3] for key in layer)
+    target_height = max(max_height, ceil(sqrt(area)))
+    columns: list[list[str]] = []
+    heights: list[int] = []
+    widths: list[int] = []
+    for key in layer:
+        height = bounds[key][2] + bounds[key][3]
+        width = bounds[key][0] + bounds[key][1]
+        if columns and heights[-1] + height > target_height:
+            columns.append([])
+            heights.append(0)
+            widths.append(0)
+        if not columns:
+            columns.append([])
+            heights.append(0)
+            widths.append(0)
+        columns[-1].append(key)
+        heights[-1] += height
+        widths[-1] = max(widths[-1], width)
+    return columns, widths, heights, sum(widths), max(heights, default=0)
+
+
+def _quotient_component_positions(
+    root: str,
+    nodes: set[str],
+    adjacency: dict[str, dict[str, int]],
+    bounds: dict[str, tuple[int, int, int, int]],
+) -> dict[str, tuple[float, float]]:
+    layers = _ordered_layers(_connected_layers(root, nodes, adjacency), adjacency)
+    band_data = [_quotient_layer_bands(layer, bounds) for layer in layers]
+    band_sizes = [(item[3], item[4]) for item in band_data]
+    target_width = max(
+        max((width for width, _ in band_sizes), default=COMMUNITY_GAP * 2),
+        ceil(sqrt(sum(width * height for width, height in band_sizes))),
+    )
+    rows_of_bands: list[list[int]] = []
+    row_width = 0
+    for index, (width, _) in enumerate(band_sizes):
+        if rows_of_bands and row_width + width > target_width:
+            rows_of_bands.append([])
+            row_width = 0
+        if not rows_of_bands:
+            rows_of_bands.append([])
+        rows_of_bands[-1].append(index)
+        row_width += width
+
+    positions: dict[str, tuple[float, float]] = {}
+    root_bounds = bounds[root]
+    previous_row_top = -root_bounds[2]
+    previous_row_height = 0
+    previous_last_center = 0.0
+    for row_index, band_indices in enumerate(rows_of_bands):
+        row_height = max(band_sizes[index][1] for index in band_indices)
+        row_top = previous_row_top + previous_row_height
+        direction = 1 if row_index % 2 == 0 else -1
+        first_width = band_sizes[band_indices[0]][0]
+        if row_index == 0:
+            band_left = -root_bounds[0]
+        else:
+            band_left = previous_last_center - first_width / 2
+        previous_band_left: float | None = None
+        previous_band_width = 0
+        for offset, band_index in enumerate(band_indices):
+            columns, widths, heights, band_width, band_height = band_data[band_index]
+            if offset:
+                band_left = (
+                    previous_band_left + previous_band_width
+                    if direction > 0
+                    else previous_band_left - band_width
+                )
+            band_top = row_top
+            column_left = band_left
+            for column, column_width, column_height in zip(columns, widths, heights):
+                stack_top = band_top + (band_height - column_height) / 2
+                for key in column:
+                    left, right, top, bottom = bounds[key]
+                    positions[key] = (
+                        column_left + (column_width - left - right) / 2 + left,
+                        stack_top + top,
+                    )
+                    stack_top += top + bottom
+                column_left += column_width
+            previous_last_center = band_left + band_width / 2
+            previous_band_left = band_left
+            previous_band_width = band_width
+        previous_row_top = row_top
+        previous_row_height = row_height
     return positions
+
+
+def _component_box(
+    positions: dict[str, tuple[float, float]],
+    bounds: dict[str, tuple[int, int, int, int]],
+    keys: set[str],
+) -> tuple[float, float, float, float]:
+    min_x = min(positions[key][0] - bounds[key][0] for key in keys)
+    max_x = max(positions[key][0] + bounds[key][1] for key in keys)
+    min_y = min(positions[key][1] - bounds[key][2] for key in keys)
+    max_y = max(positions[key][1] + bounds[key][3] for key in keys)
+    return min_x, max_x, min_y, max_y
+
+
+def _shelf_pack_components(
+    components: list[
+        tuple[
+            str,
+            set[str],
+            dict[str, tuple[float, float]],
+            tuple[float, float, float, float],
+        ]
+    ]
+) -> dict[str, tuple[float, float]]:
+    """Pack disconnected quotient components by their actual inflated boxes."""
+
+    if not components:
+        return {}
+    padding = COMMUNITY_GAP
+    sizes = [
+        (box[1] - box[0] + 2 * padding, box[3] - box[2] + 2 * padding)
+        for _, _, _, box in components
+    ]
+    target_width = max(
+        max(width for width, _ in sizes),
+        ceil(sqrt(sum(width * height for width, height in sizes))),
+    )
+    ordered = sorted(
+        enumerate(components),
+        key=lambda item: (-(sizes[item[0]][0] * sizes[item[0]][1]), item[1][0]),
+    )
+    result: dict[str, tuple[float, float]] = {}
+    cursor_x = 0.0
+    row_top = 0.0
+    row_height = 0.0
+    row_width = 0.0
+    for index, (key, component_keys, anchors, box) in ordered:
+        width, height = sizes[index]
+        if row_width and row_width + width > target_width:
+            row_top += row_height
+            cursor_x = 0.0
+            row_width = 0.0
+            row_height = 0.0
+        offset_x = cursor_x + padding - box[0]
+        offset_y = row_top + padding - box[2]
+        for group_key in component_keys:
+            anchor_x, anchor_y = anchors[group_key]
+            result[group_key] = (anchor_x + offset_x, anchor_y + offset_y)
+        cursor_x += width
+        row_width += width
+        row_height = max(row_height, height)
+    return result
+
+
+def _layout_groups(
+    groups: tuple[tuple[str, ...], ...],
+    adjacency: dict[str, set[str]],
+    hubs: dict[str, str],
+) -> tuple[dict[str, tuple[int, int]], dict[str, tuple[int, int]]]:
+    """Place members and groups from Atlas links, then normalize once globally."""
+
+    group_by_key = {min(group): group for group in groups}
+    owner = {page_id: key for key, group in group_by_key.items() for page_id in group}
+    members = {
+        key: _member_positions(group, hubs[key], adjacency)
+        for key, group in group_by_key.items()
+    }
+    bounds = {key: _group_bounds(points) for key, points in members.items()}
+    quotient = _quotient_adjacency(groups, owner, adjacency)
+
+    remaining = set(group_by_key)
+    component_roots = sorted(
+        group_by_key,
+        key=lambda key: (-sum(quotient[key].values()), key),
+    )
+    next_root = 0
+    components: list[
+        tuple[
+            str,
+            set[str],
+            dict[str, tuple[float, float]],
+            tuple[float, float, float, float],
+        ]
+    ] = []
+    while remaining:
+        while component_roots[next_root] not in remaining:
+            next_root += 1
+        root = component_roots[next_root]
+        next_root += 1
+        layers = _connected_layers(root, remaining, quotient)
+        component_keys = {key for layer in layers for key in layer}
+        remaining.difference_update(component_keys)
+        anchors = _quotient_component_positions(root, component_keys, quotient, bounds)
+        box = _component_box(anchors, bounds, component_keys)
+        components.append((min(component_keys), component_keys, anchors, box))
+
+    anchors = _shelf_pack_components(components)
+    raw_positions = {
+        page_id: (anchors[key][0] + x, anchors[key][1] + y)
+        for key, points in members.items()
+        for page_id, (x, y) in points.items()
+    }
+    min_x = min((x for x, _ in raw_positions.values()), default=0.0)
+    max_x = max((x for x, _ in raw_positions.values()), default=0.0)
+    min_y = min((y for _, y in raw_positions.values()), default=0.0)
+    max_y = max((y for _, y in raw_positions.values()), default=0.0)
+    center_x = (min_x + max_x) / 2
+    center_y = (min_y + max_y) / 2
+    extent = max((max_x - min_x) / 2, (max_y - min_y) / 2)
+    scale = min(1.0, BASE_LAYOUT_BOUND / extent) if extent else 1.0
+    normalized = {
+        page_id: (round((x - center_x) * scale), round((y - center_y) * scale))
+        for page_id, (x, y) in raw_positions.items()
+    }
+    if len(set(normalized.values())) != len(normalized):
+        raise ValueError("bounded link layout cannot preserve unique integer positions")
+    if any(
+        abs(x) > BASE_LAYOUT_BOUND or abs(y) > BASE_LAYOUT_BOUND
+        for x, y in normalized.values()
+    ):
+        raise ValueError("bounded link layout exceeds the fixed coordinate envelope")
+    centers = {key: normalized[hub_page_id] for key, hub_page_id in hubs.items()}
+    return normalized, centers
 
 
 def build_view(graph: ExplorationGraph) -> ExplorationView:
     """Project the full Atlas, detect topology communities, and place them.
 
     Journal exclusion precedes both community detection and layout. Detection
-    uses up to twelve deterministic local-moving passes followed by positive-
-    gain adjacent-group merges on a simple undirected projection. This bounded
-    heuristic does not claim a globally optimal partition. Original directed
-    references and their order remain unchanged in the view. Layout is bounded
-    and independent of renderer physics.
+    uses bounded deterministic local moves and positive-gain adjacent-group
+    merges on a simple undirected projection. Layout follows the weighted
+    community quotient and induced member links with bounded BFS bands. Original
+    directed references, page order, and the detected partition remain intact.
     """
 
     if not isinstance(graph, ExplorationGraph):
@@ -482,15 +892,20 @@ def build_view(graph: ExplorationGraph) -> ExplorationView:
     )
     adjacency = _topology_adjacency(pages, references)
     groups = _coarsen_communities(_modularity_communities(adjacency), adjacency)
-    centers = _community_centers(groups)
     degree = {page_id: len(neighbors) for page_id, neighbors in adjacency.items()}
     ordered_groups = sorted(groups, key=lambda group: (-len(group), min(group)))
+    hubs = {
+        min(group): min(group, key=lambda page_id: (-degree[page_id], page_id))
+        for group in ordered_groups
+    }
+    page_positions, centers = _layout_groups(groups, adjacency, hubs)
     communities: list[ExplorationCommunity] = []
     position_by_page: dict[str, ExplorationPosition] = {}
     for index, group in enumerate(ordered_groups, start=1):
+        key = min(group)
         community_id = f"community-{index:04d}"
-        hub_page_id = min(group, key=lambda page_id: (-degree[page_id], page_id))
-        center_x, center_y = centers[hub_page_id]
+        hub_page_id = hubs[key]
+        center_x, center_y = centers[key]
         members = set(group)
         reference_count = sum(
             reference.source_id in members and reference.target_id in members
@@ -507,7 +922,8 @@ def build_view(graph: ExplorationGraph) -> ExplorationView:
                 reference_count,
             )
         )
-        for page_id, (x, y) in _member_positions(group, hub_page_id, adjacency, (center_x, center_y)).items():
+        for page_id in group:
+            x, y = page_positions[page_id]
             position_by_page[page_id] = ExplorationPosition(page_id, x, y, community_id)
     positions = tuple(position_by_page[page.id] for page in pages)
     return ExplorationView(pages, references, positions, tuple(communities))

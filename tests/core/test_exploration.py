@@ -12,6 +12,7 @@ from trama_core.exploration import (
     ExplorationReference,
     ExplorationView,
     _coarsen_communities,
+    _member_positions,
     _topology_adjacency,
     build_view,
 )
@@ -308,6 +309,85 @@ class ExplorationTests(unittest.TestCase):
         self.assertTrue(all(-3360 <= point.x <= 3360 for point in first.positions))
         self.assertTrue(all(-3360 <= point.y <= 3360 for point in first.positions))
         self.assertEqual(len(first.communities), 1200)
+
+    def test_layout_places_reference_corridors_in_bounded_bfs_bands(self):
+        pages = tuple(ExplorationPage(f"corridor-{index:02d}", True, False) for index in range(12))
+        references = tuple(
+            ExplorationReference(pages[index].id, pages[index + 1].id)
+            for index in range(len(pages) - 1)
+        )
+
+        view = build_view(ExplorationGraph(pages, references))
+        positions = {point.page_id: (point.x, point.y) for point in view.positions}
+        community_by_page = {
+            page_id: community
+            for community in view.communities
+            for page_id in community.page_ids
+        }
+        edge_lengths = tuple(
+            math.dist(positions[edge.source_id], positions[edge.target_id])
+            for edge in view.references
+            if community_by_page[edge.source_id] == community_by_page[edge.target_id]
+        )
+        hub_distances = {
+            round(math.dist(positions[page_id], positions[community.hub_page_id]), 1)
+            for community in view.communities
+            for page_id in community.page_ids
+        }
+
+        self.assertGreater(len({point[0] for point in positions.values()}), 1)
+        self.assertGreater(len({point[1] for point in positions.values()}), 1)
+        self.assertLessEqual(max(edge_lengths), 100)
+        self.assertGreater(len(hub_distances), 2)
+
+    def test_member_layout_shelf_packs_disconnected_fragments_around_the_hub(self):
+        group = ("hub", "leaf", "pair-a", "pair-b", "island")
+        adjacency = {
+            "hub": {"leaf"},
+            "leaf": {"hub"},
+            "pair-a": {"pair-b"},
+            "pair-b": {"pair-a"},
+            "island": set(),
+        }
+
+        positions = _member_positions(group, "hub", adjacency)
+
+        self.assertEqual(set(positions), set(group))
+        self.assertEqual(positions["hub"], (0, 0))
+        self.assertEqual(len(set(positions.values())), len(group))
+        self.assertNotEqual(positions["pair-a"], positions["island"])
+
+    def test_layout_handles_maximum_chain_and_hub_shapes_with_unique_bounded_points(self):
+        pages = tuple(ExplorationPage(f"shape-{index:04d}", True, False) for index in range(1200))
+        chain = ExplorationGraph(
+            pages,
+            tuple(
+                ExplorationReference(pages[index].id, pages[index + 1].id)
+                for index in range(len(pages) - 1)
+            ),
+        )
+        hub = ExplorationGraph(
+            pages,
+            tuple(ExplorationReference(pages[0].id, page.id) for page in pages[1:]),
+        )
+
+        for graph in (chain, hub):
+            with self.subTest(references=len(graph.references)):
+                view = build_view(graph)
+                points = {(point.x, point.y) for point in view.positions}
+                x_extent = max(x for x, _ in points) - min(x for x, _ in points)
+                y_extent = max(y for _, y in points) - min(y for _, y in points)
+                self.assertEqual(len(points), len(pages))
+                self.assertTrue(
+                    all(
+                        abs(x) <= BASE_LAYOUT_BOUND and abs(y) <= BASE_LAYOUT_BOUND
+                        for x, y in points
+                    )
+                )
+                self.assertTrue(all(type(x) is int and type(y) is int for x, y in points))
+                self.assertGreater(len({x for x, _ in points}), 1)
+                self.assertGreater(len({y for _, y in points}), 1)
+                self.assertLess(max(x_extent, y_extent) / min(x_extent, y_extent), 2)
 
     def test_graph_rejects_more_than_the_admitted_view_bound(self):
         pages = tuple(

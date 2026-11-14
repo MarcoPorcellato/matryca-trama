@@ -8,6 +8,11 @@
 
 ### Added
 
+- Replace the synthetic Atlas's ring positioning with bounded deterministic
+  link-based layers and disconnected-component packing. Keep data, communities
+  and paths unchanged; preserve camera history for spacing operations that do
+  not change geometry. ForceAtlas2 remains evaluated and deferred.
+
 - Add local browser startup and bounded opt-in rendering-cadence diagnostics
   for synthetic data, with interruption handling and restored presentation.
   Fixture v3 adds a connected heterogeneous backbone, corridors and sparse

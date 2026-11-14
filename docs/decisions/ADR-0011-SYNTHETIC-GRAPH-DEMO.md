@@ -60,3 +60,10 @@ motion on synthetic data only; preserve presentation and interruption handling.
 Scheduling and renderer-event cadence are not display FPS or general capacity
 qualification. No persistence, outbound transport, new dependency or source
 admission follows.
+
+The owner then authorized the [link-based layout continuation](../superpowers/plans/2026-11-14-november-m1-link-layout.md),
+with Astra Medium selecting a deterministic static default at entry. Replace
+ring geometry with link-derived bounded layers in the existing pure core;
+retain all data and source boundaries. ForceAtlas2 remains evaluated/deferred
+until its separate optional runtime lifecycle gate is verified. This change
+does not enable physics, introduce a dependency or admit another source.

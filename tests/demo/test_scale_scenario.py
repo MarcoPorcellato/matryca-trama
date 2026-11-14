@@ -1,7 +1,6 @@
 """Behavior of the versioned fictional M1 scale fixture and Atlas projection."""
 
 import unittest
-import math
 
 from apps.synthetic_demo.scale_scenario import (
     FIXTURE_SEED,
@@ -58,6 +57,7 @@ class ScaleScenarioTests(unittest.TestCase):
         self.assertTrue(view["synthetic"])
         self.assertTrue(view["scale"])
         self.assertEqual(view["fixtureVersion"], "m1-scale-v3")
+        self.assertEqual(view["layoutVersion"], "m1-link-layers-v1")
         self.assertEqual(view["fixtureSeed"], 20261115)
         self.assertEqual(view["sourceNodeCount"], 1200)
         self.assertEqual(view["sourceReferenceCount"], 2463)
@@ -105,21 +105,22 @@ class ScaleScenarioTests(unittest.TestCase):
                     for edge in view["edges"]),
                 group["referenceCount"],
             )
-        radii = {
-            group["id"]: max(
-                math.hypot(node["x"] - group["centerX"], node["y"] - group["centerY"])
-                for node in nodes.values()
-                if node["communityId"] == group["id"]
-            )
-            for group in communities
-        }
-        for index, left in enumerate(communities):
-            for right in communities[index + 1 :]:
-                center_distance = math.hypot(
-                    left["centerX"] - right["centerX"],
-                    left["centerY"] - right["centerY"],
-                )
-                self.assertGreater(center_distance, radii[left["id"]] + radii[right["id"]])
+        for factor in (0.8, 1, 1.25):
+            boxes = []
+            for group in communities:
+                members = [node for node in nodes.values() if node["communityId"] == group["id"]]
+                xs = [node["x"] + (factor - 1) * group["centerX"] for node in members]
+                ys = [node["y"] + (factor - 1) * group["centerY"] for node in members]
+                self.assertTrue(all(abs(value) <= 4200 for value in xs + ys))
+                boxes.append((min(xs), min(ys), max(xs), max(ys)))
+            for index, left in enumerate(boxes):
+                for right in boxes[index + 1 :]:
+                    with self.subTest(spacing=factor, left=index):
+                        self.assertTrue(
+                            left[2] < right[0] or right[2] < left[0]
+                            or left[3] < right[1] or right[3] < left[1],
+                            "community point bounding boxes must remain separated",
+                        )
 
     def test_scale_titles_are_optional_and_fallback_uses_explicit_identity(self):
         graph = generate_fixture()

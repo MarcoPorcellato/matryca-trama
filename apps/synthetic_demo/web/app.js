@@ -56,9 +56,9 @@
     const group = communityById.get(node.communityId);
     return group ? palette[group.index % palette.length] : categoryColor(node.category);
   }
-  function nodePosition(node) {
+  function nodePosition(node, selectedSpacing=spacing) {
     const group=communityById.get(node.communityId);
-    const factor={compact:.8,balanced:1,spread:1.25}[spacing];
+    const factor={compact:.8,balanced:1,spread:1.25}[selectedSpacing];
     return group ? {x:group.centerX*factor+(node.x-group.centerX),
       y:group.centerY*factor+(node.y-group.centerY)} : {x:node.x,y:node.y};
   }
@@ -86,11 +86,14 @@
     if (!network || !view.scale || network.getScale()>=.8 || labelMode!=='hubs') {
       overlay.replaceChildren();return;
     }
-    const visible=new Set(visibleGraph(view,state).nodes.map(node=>node.communityId));
+    const current=visibleGraph(view,state);
+    const visible=new Set(current.nodes.map(node=>node.communityId));
+    const pathNodes=new Set(shortestPath(current,state.pathStart,state.pathEnd).nodeIds);
+    const highlighted=new Set(current.nodes.filter(node=>node.id===state.selected || pathNodes.has(node.id)).map(node=>node.communityId));
     const rect=$('graph').getBoundingClientRect(), factor={compact:.8,balanced:1,spread:1.25}[spacing];
     const markers=[];
     for (const group of communities) {
-      if (!visible.has(group.id)) continue;
+      if (!visible.has(group.id) || (group.size<=2 && !highlighted.has(group.id))) continue;
       const point=network.canvasToDOM({x:group.centerX*factor,y:group.centerY*factor});
       if (point.x<0 || point.y<0 || point.x>rect.width || point.y>rect.height) continue;
       const marker=element('span','community-marker',String(communityById.get(group.id).index+1));
@@ -301,6 +304,7 @@
     const visibleReferences=current.edges.length;
     return {
       sourceKind:'synthetic',fixtureVersion:view.fixtureVersion ?? null,fixtureSeed:view.fixtureSeed ?? null,
+      layoutVersion:view.layoutVersion ?? null,
       graph:{sourcePages,sourceReferences,journalPagesExcluded,atlasPages,atlasReferences,visiblePages,
         visibleReferences,drawnReferences:edgesVisible?visibleReferences:0},
       browserViewport:{width:browserWidth,height:browserHeight},
@@ -407,7 +411,7 @@
       autoResize:true,layout:{randomSeed:42},physics:false,
       nodes:{font:{size:13,color:rendererPalette.text,face:'system-ui',strokeWidth:3,strokeColor:rendererPalette.background}},
       edges:{width:1,color:{color:rendererPalette.edge,highlight:rendererPalette.selected,hover:rendererPalette.selected},smooth:false,selectionWidth:2},
-      interaction:{hover:true,tooltipDelay:250,keyboard:false,zoomView:true,dragView:true,multiselect:false},
+      interaction:{hover:true,tooltipDelay:250,keyboard:false,zoomView:true,dragView:true,dragNodes:!view.scale,multiselect:false},
     });
     performanceTracker?.bindRenderer(network);
     network.on('click', event => { if (event.nodes.length) dispatch({type:'select',value:event.nodes[0]},false); });
@@ -423,10 +427,23 @@
     abortPerformanceForIntent();
     initialFitPending=false;
     if (!network) return;
-    const ids = visibleGraph(view,state).nodes.map(n=>n.id);
-    if (!ids.length) return;
-    network.fit({nodes:ids,animation:false});
-    if (network.getScale()>1.15) network.moveTo({scale:1.15,animation:false});
+    const visible = visibleGraph(view,state).nodes;
+    if (!visible.length) return;
+    if (view.scale) {
+      const rect=$('graph').getBoundingClientRect();
+      const bounds=visible.reduce((box,node)=>{
+        const position=nodePosition(node), radius=9+Math.sqrt(node.degree)*3;
+        box.minX=Math.min(box.minX,position.x-radius);box.maxX=Math.max(box.maxX,position.x+radius);
+        box.minY=Math.min(box.minY,position.y-radius);box.maxY=Math.max(box.maxY,position.y+radius);
+        return box;
+      },{minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity});
+      const width=Math.max(1,rect.width-96), height=Math.max(1,rect.height-96);
+      const scale=Math.min(1.15,width/Math.max(1,bounds.maxX-bounds.minX),height/Math.max(1,bounds.maxY-bounds.minY));
+      network.moveTo({position:{x:(bounds.minX+bounds.maxX)/2,y:(bounds.minY+bounds.maxY)/2},scale,animation:false});
+    } else {
+      network.fit({nodes:visible.map(node=>node.id),animation:false});
+      if (network.getScale()>1.15) network.moveTo({scale:1.15,animation:false});
+    }
     refreshLabels();
     rememberCurrentPresentation();
   }
@@ -641,7 +658,12 @@
   function applySpacing(value) {
     abortPerformanceForIntent();
     if (!['compact','balanced','spread'].includes(value)) return;
+    const changed=view.nodes.some(node=>{
+      const before=nodePosition(node), after=nodePosition(node,value);
+      return before.x!==after.x || before.y!==after.y;
+    });
     spacing=value;
+    if (!changed) return;
     history={...history,presentations:history.presentations.map(snapshot=>snapshot?{...snapshot,camera:null}:null)};
     if (graphNodes) graphNodes.update(view.nodes.map(n=>({id:n.id,...nodePosition(n)})));
     fit();

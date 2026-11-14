@@ -102,7 +102,7 @@ function mount(view, {renderer=true,draw=true,reducedMotion=false,viewport={widt
     }};
   nodes.get('demo-data').textContent=JSON.stringify(view);
   class Network {
-    constructor(element,data) {network=this;this.data=data;this.camera={x:0,y:0,scale:1};this.events=new Map();this.onceEvents=new Map();this.moves=[];this.focuses=[];this.pending=null;this.pendingDraw=null;}
+    constructor(element,data,options) {network=this;this.options=options;this.data=data;this.camera={x:0,y:0,scale:1};this.events=new Map();this.onceEvents=new Map();this.moves=[];this.focuses=[];this.pending=null;this.pendingDraw=null;}
     on(type,fn) {this.events.set(type,[...(this.events.get(type)||[]),fn]);}
     off(type,fn) {this.events.set(type,(this.events.get(type)||[]).filter(listener=>listener!==fn));}
     once(type,fn) {this.onceEvents.set(type,fn);}

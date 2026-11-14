@@ -52,6 +52,11 @@ v3. Its post-fit startup proxy and rendering-event cadence are local
 observations, not display-FPS certification or real-graph capacity. Historical
 fixture measurements remain version-bound.
 
+The [link-based layout continuation](status/2026-11-14-november-m1-link-layout.md)
+replaces circular geometry with a deterministic static arrangement based on
+links and disconnected-component packing. It preserves the v3 data and
+communities. ForceAtlas2 remains evaluated/deferred; no physics is enabled.
+
 Published `main` was observed at `b2a58311abb0f9c38b25f111a3d35e39adb8bbbd`;
 Foundation and Python contracts checks passed at that head. A local candidate
 contains an unreleased Credits accessible-name correction. The [release-readiness

@@ -84,6 +84,13 @@ module. Session-only browser layout controls and any separately verified,
 explicitly initiated renderer relaxation act on presentation coordinates only;
 they add no source transport, dependency or graph-content capability.
 
+The owner-authorized [link-based layout continuation](../superpowers/plans/2026-11-14-november-m1-link-layout.md)
+replaces concentric positioning in that same pure module with bounded
+deterministic link layers and component-box packing. Grouping, topology and
+source limits are unchanged. Community centers remain hub anchors, not
+geometric centroids. No all-pairs Python force simulation or automatic browser
+physics is admitted. Existing optional force lifecycle gates remain separate.
+
 The owner-authorized `apps/synthetic_demo` composition is admitted by
 [ADR-0011](../decisions/ADR-0011-SYNTHETIC-GRAPH-DEMO.md). It is not a workspace
 distribution. Its fixture provider and presentation may use only standard

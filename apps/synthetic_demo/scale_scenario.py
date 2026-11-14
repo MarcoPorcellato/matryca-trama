@@ -10,6 +10,7 @@ from trama_core.exploration import (
 )
 
 FIXTURE_VERSION = "m1-scale-v3"
+LAYOUT_VERSION = "m1-link-layers-v1"
 FIXTURE_SEED = 20261115
 SOURCE_PAGE_COUNT = 1200
 JOURNAL_PAGE_COUNT = 120
@@ -272,6 +273,7 @@ def map_fixture(graph: ExplorationGraph) -> dict[str, object]:
             }
         )
     return {
+        "layoutVersion": LAYOUT_VERSION,
         "nodes": nodes,
         "edges": [
             {"id": f"e{index:04d}", "from": edge.source_id, "to": edge.target_id}

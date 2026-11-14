@@ -136,18 +136,24 @@ fits the current layout. Scroll snapshots remain where their content permits.
 selected page, path endpoints or navigation history. Overview group markers
 keep a screen-sized label; the text legend supplies group names and hub titles.
 
-The version-2 fixture varies group sizes, internal links and bridges. The
-previous equal-sized clusters came from repeated synthetic source structure;
-their circular arrangement also reflected the static ring layout. Groups are
-still estimated from links alone, without using generator membership. The
+Earlier equal-sized clusters came from repeated synthetic source structure;
+their circular arrangement also reflected the former static ring layout.
+Groups are still estimated from links alone, without using generator membership. The
 [presentation design](docs/superpowers/specs/2026-11-14-november-m1-language-theme.md)
 records this distinction and the session-only controls.
 
-The version-3 fixture adds a connected backbone of unequal dense regions,
-bridging chains, high-degree hubs, isolated pages and pairs. Analysis still
-uses links and page markers alone; the layout remains radial.
+The current version-3 fixture has a connected backbone of unequal dense regions,
+bridging chains, high-degree hubs, isolated pages and pairs. The default map
+places groups and their pages in layers based on links, with disconnected
+pieces packed separately. Direction is a drawing convention, not a semantic
+hierarchy. Hubs anchor groups; they need not sit at their geometric centers.
+Compact/balanced/spread spacing preserves each group's internal shape. A
+spacing change that leaves coordinates unchanged keeps camera history intact.
+Dragging pans the scale map; nodes stay at their calculated positions. Fit uses
+the current layout and spacing, with room around node glyphs.
+See the [layout design](docs/superpowers/plans/2026-11-14-november-m1-link-layout.md).
 
-Open **Browser measurement** in the scale view for the local startup proxy and
+Open **Browser measurement** in the scale inspector for the local startup proxy and
 an optional **Run 3-second motion check**. The check briefly pans/zooms the current
 view and then restores it. Stop or interact to end it early. Reduced-motion
 preference disables motion checks. Hidden or resized views produce an
@@ -157,9 +163,9 @@ renderer draw-event cadence measure different things; neither certifies
 display FPS, real-vault capacity or performance on another machine. See the
 [measurement protocol](docs/superpowers/plans/2026-11-14-november-m1-browser-measurement.md).
 
-ForceAtlas2 was evaluated alongside Parser LENS's visualization ideas. This
-increment keeps a static layout: the existing renderer's `forceAtlas2Based`
-solver would require a separately verified opt-in stop/reset lifecycle.
+ForceAtlas2 was evaluated alongside Parser LENS's visualization ideas. The
+default remains static: the existing renderer's `forceAtlas2Based` solver
+requires a separately verified opt-in stop/reset lifecycle before use.
 It is neither community detection nor Gephi's exact ForceAtlas2 implementation.
 No Parser code or new rendering dependency is included. See the
 [community design and sources](docs/superpowers/specs/2026-11-14-november-m1-communities.md).

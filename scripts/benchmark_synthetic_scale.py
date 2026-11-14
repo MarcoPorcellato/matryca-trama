@@ -10,7 +10,13 @@ import resource
 import sys
 from time import perf_counter
 
-from apps.synthetic_demo.scale_scenario import FIXTURE_VERSION, FIXTURE_SEED, generate_fixture, map_fixture
+from apps.synthetic_demo.scale_scenario import (
+    FIXTURE_VERSION,
+    FIXTURE_SEED,
+    LAYOUT_VERSION,
+    generate_fixture,
+    map_fixture,
+)
 from trama_core.exploration import build_view
 
 
@@ -32,6 +38,7 @@ def main():
     print(json.dumps({
         "measurement": "november-m1-python-only-v1",
         "fixture_version": FIXTURE_VERSION, "fixture_seed": FIXTURE_SEED,
+        "layout_version": LAYOUT_VERSION,
         "platform": platform.system(), "machine": platform.machine(),
         "python": platform.python_version(),
         "source_pages": len(graph.pages), "source_references": len(graph.references),

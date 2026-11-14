@@ -24,6 +24,10 @@ tracks navigation-relative startup and controlled rendering-event cadence on
 synthetic data. These proxy measurements do not establish displayed FPS,
 larger-capacity support or a new source-admission claim.
 
+The [link-based layout record](2026-11-14-november-m1-link-layout.md) tracks the
+later static geometry change separately. Layout follows links but does not
+prove semantic grouping, hierarchy or force-solver qualification.
+
 ## Historical published baseline — 2026-10-25
 
 - Published main: `d21f2adb2101ce5fae222f6235925c1d66ece126`, tree

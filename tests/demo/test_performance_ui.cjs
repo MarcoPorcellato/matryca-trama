@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {mount} = require('./app_harness.cjs');
 
 function scaleView() {
-  return {scale:true,fixtureVersion:'m1-scale-v3',fixtureSeed:'ui-seed',
+  return {scale:true,fixtureVersion:'m1-scale-v3',fixtureSeed:'ui-seed',layoutVersion:'m1-link-layers-v1',
     sourceNodeCount:4,sourceReferenceCount:3,journalCount:1,atlasNodeCount:3,atlasReferenceCount:2,
     nodes:[
       {id:'a',label:'Alpha',category:'note',spaces:['work'],description:'Synthetic A',materialized:true,degree:1,x:0,y:0,communityId:'c1',hub:true},
@@ -90,6 +90,7 @@ test('successful motion reports measured cadence and context while preserving gr
   assert.ok(result.measurement.rafIntervalP95Ms>0);
   assert.ok(result.measurement.drawingCount>0);
   assert.equal(result.context.fixtureVersion,'m1-scale-v3');
+  assert.equal(result.context.layoutVersion,'m1-link-layers-v1');
   assert.equal(result.context.fixtureSeed,'ui-seed');
   assert.deepEqual(result.context.graph,{sourcePages:4,sourceReferences:3,journalPagesExcluded:1,
     atlasPages:3,atlasReferences:2,visiblePages:3,visibleReferences:2,drawnReferences:2});

@@ -724,11 +724,8 @@ legend {
 #community-overlay { position:absolute; inset:0; overflow:hidden; pointer-events:none }
 .community-marker { position:absolute; transform:translate(-50%,-50%); color:var(--marker-text); background:var(--overlay-surface); border:1px solid var(--graph-meta-text); border-radius:4px; padding:2px 4px; font:600 11px system-ui; line-height:1; white-space:nowrap }
 .performance-panel {
-  position:absolute;
-  z-index:3;
-  top:60px;
-  right:16px;
-  width:min(330px,calc(100% - 32px));
+  flex-shrink:0;
+  margin:12px 19px;
   max-height:176px;
   overflow:auto;
   box-sizing:border-box;
@@ -841,6 +838,8 @@ legend {
   color:var(--inspector-accent)!important
 }
 .inspector-empty {
+  min-height:0;
+  overflow:auto;
   padding:25px 22px
 }
 .orbit {
@@ -927,6 +926,7 @@ legend {
   font-size:17px
 }
 #details {
+  min-height:0;
   padding:23px 19px;
   overflow:auto;
   scrollbar-width:thin
