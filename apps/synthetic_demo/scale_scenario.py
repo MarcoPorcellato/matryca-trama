@@ -100,6 +100,7 @@ def map_fixture(graph: ExplorationGraph) -> dict[str, object]:
 
     view = build_view(graph)
     positions = {point.page_id: point for point in view.positions}
+    community_by_id = {community.id: community for community in view.communities}
     degree = {page.id: 0 for page in view.pages}
     for reference in view.references:
         degree[reference.source_id] += 1
@@ -108,6 +109,7 @@ def map_fixture(graph: ExplorationGraph) -> dict[str, object]:
     nodes = []
     for page in view.pages:
         point = positions[page.id]
+        community = community_by_id[point.community_id]
         nodes.append(
             {
                 "id": page.id,
@@ -120,6 +122,10 @@ def map_fixture(graph: ExplorationGraph) -> dict[str, object]:
                 "y": point.y,
                 "materialized": page.materialized,
                 "journal": page.is_journal,
+                "communityId": community.id,
+                "communityLabel": community.label,
+                "communitySize": community.size,
+                "hub": community.hub_page_id == page.id,
             }
         )
     return {
@@ -127,6 +133,18 @@ def map_fixture(graph: ExplorationGraph) -> dict[str, object]:
         "edges": [
             {"id": f"e{index:04d}", "from": edge.source_id, "to": edge.target_id}
             for index, edge in enumerate(view.references)
+        ],
+        "communities": [
+            {
+                "id": community.id,
+                "label": community.label,
+                "size": community.size,
+                "hubId": community.hub_page_id,
+                "centerX": community.center_x,
+                "centerY": community.center_y,
+                "referenceCount": community.reference_count,
+            }
+            for community in view.communities
         ],
     }
 

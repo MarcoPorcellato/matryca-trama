@@ -22,6 +22,11 @@ def main():
     laid_out = perf_counter()
     view = map_fixture(graph)
     mapped = perf_counter()
+    membership = {
+        page_id: community.id
+        for community in atlas.communities
+        for page_id in community.page_ids
+    }
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     rss_bytes = peak if sys.platform == "darwin" else peak * 1024
     print(json.dumps({
@@ -30,6 +35,11 @@ def main():
         "python": platform.python_version(),
         "source_pages": len(graph.pages), "source_references": len(graph.references),
         "atlas_pages": len(atlas.pages), "atlas_references": len(atlas.references),
+        "communities": len(atlas.communities),
+        "inter_community_references": sum(
+            membership[edge.source_id] != membership[edge.target_id]
+            for edge in atlas.references
+        ),
         "generation_seconds": generated - started,
         "layout_seconds": laid_out - generated,
         "mapping_including_layout_seconds": mapped - laid_out,

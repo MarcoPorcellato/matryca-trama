@@ -4,6 +4,10 @@ Local candidate, 2026-11-14. No producer, MA, real graph or external source was
 executed. This records the smallest useful scale vertical, not completion of
 the entire November M1 roadmap or a released application.
 
+This is the historical first grid increment. The [community continuation](2026-11-14-november-m1-communities.md)
+supersedes its layout and adds appearance settings; the measurements below
+remain observations of that earlier grid candidate.
+
 ## Implemented scope
 
 Version `m1-scale-v1`, seed `20261114`: 1,200 source pages and 2,376 references,

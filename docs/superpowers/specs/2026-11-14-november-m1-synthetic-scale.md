@@ -3,6 +3,10 @@
 Status: owner-authorized implementation; Astra Medium entry review PASS.
 This is the November milestone, not historical Product-M1 or Producer-M1.
 
+The [community continuation](2026-11-14-november-m1-communities.md) supersedes
+the first increment's grid layout and adds appearance settings. The source,
+scope and identity boundaries below remain in force.
+
 The default 24-node demo remains available. An explicit `--scenario scale`
 build renders a fixed, versioned, deterministic 1,200-page fictional fixture.
 That total includes journal and missing/materialized page markers. Counts for

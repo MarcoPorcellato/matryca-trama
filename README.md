@@ -118,6 +118,25 @@ Focus, path finding and history operate on the complete Atlas, not one list
 page. Missing annotations are displayed explicitly, without assigning invented
 work/personal membership. This is not a measured limit for real Logseq graphs.
 
+The community continuation replaces the initial grid with topology-derived
+groups and hub-centered positions. These are algorithmic estimates, not verified
+topics. Open **Map appearance** to adjust group spacing, hub/selection/path
+labels and link visibility/opacity. The legend identifies groups and hub pages
+in text. Settings last only for the session; hiding link strokes does not alter
+paths or graph counts. Changing group spacing preserves navigation entries and
+selection but discards their old camera snapshots; subsequent history travel
+fits the current layout. Scroll snapshots remain where their content permits.
+**Reset appearance** restores the default map settings without resetting the
+selected page, path endpoints or navigation history. Overview group markers
+keep a screen-sized label; the text legend supplies group names and hub titles.
+
+ForceAtlas2 was evaluated alongside Parser LENS's visualization ideas. This
+increment keeps a static layout: the existing renderer's `forceAtlas2Based`
+solver would require a separately verified opt-in stop/reset lifecycle.
+It is neither community detection nor Gephi's exact ForceAtlas2 implementation.
+No Parser code or new rendering dependency is included. See the
+[community design and sources](docs/superpowers/specs/2026-11-14-november-m1-communities.md).
+
 For one bounded Python-only generation/layout/memory measurement:
 
 ```bash

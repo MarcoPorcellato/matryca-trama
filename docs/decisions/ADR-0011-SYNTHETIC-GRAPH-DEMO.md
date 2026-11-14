@@ -37,5 +37,11 @@ Admit its explicit fixed scale scenario and the exact pure core/application
 module edge recorded in the canonical standard. Preserve the default small
 demo, fixed output lifecycle, pinned renderer, no outbound requests and source
 admission boundaries. This adds no package, dependency or real-graph route.
+
+The owner-authorized [community continuation](../superpowers/specs/2026-11-14-november-m1-communities.md)
+replaces the initial scale grid with deterministic topology groups. It permits
+session-only appearance controls and conditional, explicitly initiated bounded
+relaxation using the already pinned renderer. No automatic physics, new asset,
+source interpretation or source/client admission follows.
 Ordinary tests and browser functional verification exercise fictional data
 only. Broader consumer admission and programme completion remain separate.

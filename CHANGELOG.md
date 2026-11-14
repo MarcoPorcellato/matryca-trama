@@ -8,6 +8,11 @@
 
 ### Added
 
+- Replace the synthetic-scale grid with bounded topology-derived community
+  layout and session-only map appearance controls. Communities are estimates;
+  source topology and full-Atlas paths remain intact. ForceAtlas2-based runtime
+  relaxation is evaluated but not enabled in this increment.
+
 - Add a local November M1 synthetic Atlas candidate with an explicit scale
   scenario, a bounded paged list and Python-only measurement tool. This adds
   no real-graph, source-profile or performance-support claim.

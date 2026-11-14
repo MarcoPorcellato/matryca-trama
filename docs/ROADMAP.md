@@ -34,6 +34,12 @@ bounded paging and a Python measurement command. It is a candidate, not a
 release or source admission. Its deterministic grid does not implement semantic
 communities; remaining November M1 acceptance criteria stay open.
 
+The subsequent local [community continuation](status/2026-11-14-november-m1-communities.md)
+replaces the grid with topology-derived groups, hub metadata, readable overview
+markers and session-only appearance controls. The full Atlas and path semantics
+remain intact. ForceAtlas2-based relaxation was evaluated and deferred; this
+does not complete the other November M1 acceptance criteria or establish a release.
+
 Published `main` was observed at `b2a58311abb0f9c38b25f111a3d35e39adb8bbbd`;
 Foundation and Python contracts checks passed at that head. A local candidate
 contains an unreleased Credits accessible-name correction. The [release-readiness

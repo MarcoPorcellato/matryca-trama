@@ -21,6 +21,7 @@ function mount(view, {renderer=true,draw=true}={}) {
     append(...children) { this.children.push(...children); }
     replaceChildren(...children) { this.children=children;this.scrollTop=0;this.scrollLeft=0;this.rebuilds++; }
     setAttribute(key,value) { this.attributes[key]=value; }
+    getBoundingClientRect() { return {width:800,height:600}; }
     addEventListener(type,fn) { this.listeners.set(type,fn); }
     emit(type) { this.listeners.get(type)?.({target:this}); }
     focus() { document.activeElement=this; }
@@ -42,12 +43,13 @@ function mount(view, {renderer=true,draw=true}={}) {
     addEventListener:(type,fn)=>listeners.set(type,fn)};
   nodes.get('demo-data').textContent=JSON.stringify(view);
   class Network {
-    constructor() {network=this;this.camera={x:0,y:0,scale:1};this.events=new Map();this.onceEvents=new Map();this.moves=[];this.focuses=[];this.pending=null;}
-    on(type,fn) {this.events.set(type,fn);}
+    constructor(element,data) {network=this;this.data=data;this.camera={x:0,y:0,scale:1};this.events=new Map();this.onceEvents=new Map();this.moves=[];this.focuses=[];this.pending=null;}
+    on(type,fn) {this.events.set(type,[...(this.events.get(type)||[]),fn]);}
     once(type,fn) {this.onceEvents.set(type,fn);}
-    emit(type,event={}) {this.events.get(type)?.(event);const fn=this.onceEvents.get(type);this.onceEvents.delete(type);fn?.(event);}
+    emit(type,event={}) {for(const fn of this.events.get(type)||[])fn(event);const fn=this.onceEvents.get(type);this.onceEvents.delete(type);fn?.(event);}
     getScale() {return this.camera.scale;}
     getViewPosition() {return {x:this.camera.x,y:this.camera.y};}
+    canvasToDOM(point) {return {x:point.x*this.camera.scale+400,y:point.y*this.camera.scale+300};}
     // The bundled renderer leaves a pre-first-frame transition pending.
     moveTo(options) {this.moves.push(options);Object.assign(this.camera,options.position, {scale:options.scale??this.camera.scale});}
     fit() {this.moveTo({position:{x:0,y:0},scale:1,animation:false});}
@@ -61,7 +63,7 @@ function mount(view, {renderer=true,draw=true}={}) {
     selectNodes() {}
     unselectAll() {}
   }
-  class DataSet {constructor(){} update(){} }
+  class DataSet {constructor(items){this.items=new Map(items.map(item=>[item.id,item]));} update(items){for(const item of items)this.items.set(item.id,{...this.items.get(item.id),...item});} }
   const window={TramaDemoState:state,TramaDemoPath:paths,matchMedia:()=>({matches:false})};
   if(renderer)window.vis={Network,DataSet};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../apps/synthetic_demo/web/app.js'),'utf8'),{window,document});

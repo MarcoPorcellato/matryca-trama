@@ -1,6 +1,7 @@
 """Behavior of the versioned fictional M1 scale fixture and Atlas projection."""
 
 import unittest
+import math
 
 from apps.synthetic_demo.scale_scenario import (
     FIXTURE_SEED,
@@ -45,6 +46,46 @@ class ScaleScenarioTests(unittest.TestCase):
         self.assertTrue(
             all(edge["from"] in visible_ids and edge["to"] in visible_ids for edge in view["edges"])
         )
+
+    def test_scale_projection_exposes_complete_topology_community_metadata(self):
+        view = scale_view()
+        nodes = {node["id"]: node for node in view["nodes"]}
+        communities = view["communities"]
+        self.assertEqual(sum(group["size"] for group in communities), 1080)
+        self.assertEqual(len(communities), 24)
+        self.assertEqual([group["size"] for group in communities], [45] * 24)
+        self.assertEqual(len({group["id"] for group in communities}), len(communities))
+        self.assertEqual(len({group["label"] for group in communities}), len(communities))
+        self.assertTrue(all(group["label"].startswith("Community ") for group in communities))
+        for group in communities:
+            members = [node for node in nodes.values() if node["communityId"] == group["id"]]
+            self.assertEqual(len(members), group["size"])
+            self.assertEqual({node["communityLabel"] for node in members}, {group["label"]})
+            self.assertEqual({node["communitySize"] for node in members}, {group["size"]})
+            self.assertEqual([node["id"] for node in members if node["hub"]], [group["hubId"]])
+            self.assertEqual(nodes[group["hubId"]]["x"], group["centerX"])
+            self.assertEqual(nodes[group["hubId"]]["y"], group["centerY"])
+            self.assertEqual(
+                sum(edge["from"] in {node["id"] for node in members}
+                    and edge["to"] in {node["id"] for node in members}
+                    for edge in view["edges"]),
+                group["referenceCount"],
+            )
+        radii = {
+            group["id"]: max(
+                math.hypot(node["x"] - group["centerX"], node["y"] - group["centerY"])
+                for node in nodes.values()
+                if node["communityId"] == group["id"]
+            )
+            for group in communities
+        }
+        for index, left in enumerate(communities):
+            for right in communities[index + 1 :]:
+                center_distance = math.hypot(
+                    left["centerX"] - right["centerX"],
+                    left["centerY"] - right["centerY"],
+                )
+                self.assertGreater(center_distance, radii[left["id"]] + radii[right["id"]])
 
     def test_scale_titles_are_optional_and_fallback_uses_explicit_identity(self):
         graph = generate_fixture()

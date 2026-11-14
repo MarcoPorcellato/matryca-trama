@@ -25,6 +25,18 @@
       <div id="contexts" class="contexts" role="group" aria-label="Graph perspective"><button data-context="all" aria-pressed="true">All</button><button data-context="work" aria-pressed="false">Work</button><button data-context="personal" aria-pressed="false">Personal</button></div>
       <button id="reset" class="secondary" aria-label="Reset demo">↺ <span>Reset demo</span></button>
     </div>
+    <details id="community-settings" class="community-settings" hidden>
+      <summary>Map appearance</summary>
+      <div class="community-controls">
+        <label>Group spacing <select id="group-spacing"><option value="compact">Compact</option><option value="balanced" selected>Balanced</option><option value="spread">Spread</option></select></label>
+        <label>Labels <select id="label-mode"><option value="hubs">Hubs, selection and path</option><option value="selected">Selection and path</option></select></label>
+        <label><input id="edge-visibility" type="checkbox" checked> Show links</label>
+        <label>Link opacity <input id="edge-opacity" type="range" min="0.1" max="1" step="0.1" value="0.6"></label>
+        <button id="reset-appearance" type="button">Reset appearance</button>
+      </div>
+      <p>Communities are estimates from the fictional graph's links, not verified topics. Colours repeat. Appearance controls do not change routes or graph counts.</p>
+      <ul id="community-legend" aria-label="Graph communities"></ul>
+    </details>
     <div class="scope-toolbar">
       <div class="scope-controls" role="group" aria-label="Graph scope" aria-describedby="scope-hint">
         <button id="focus-connections" type="button" aria-pressed="false" aria-describedby="scope-description scope-hint" disabled>Focus connections</button>
@@ -72,13 +84,14 @@
       <section class="graph-panel panel" aria-label="Connection map">
         <div class="graph-heading"><div><span class="eyebrow">CONNECTION MAP</span><h2 id="view-title">The whole picture</h2></div><div class="graph-totals">Nodes <strong id="node-count">24</strong> <span>·</span> Links <strong id="edge-count">46</strong></div></div>
         <div id="graph" role="img" aria-label="Interactive graph; equivalent navigation is available in the node list"></div>
+        <div id="community-overlay" aria-hidden="true"></div>
         <div id="empty" class="empty" hidden><span>∅</span><h3>No nodes in this view</h3><p>Try another search or reset the filters.</p></div>
         <div class="graph-footer"><span>Drag to explore. Select to discover.</span><div class="zoom" role="group" aria-label="Map controls"><button id="zoom-out" aria-label="Zoom out">−</button><button id="fit" aria-label="Fit graph">⊡</button><button id="zoom-in" aria-label="Zoom in">+</button></div></div>
       </section>
       <aside class="inspector panel" aria-label="Node details">
         <div class="panel-heading"><h2>Follow a thread</h2><span class="tiny-mark">↗</span></div>
         <div id="inspector-empty" class="inspector-empty"><div class="orbit" aria-hidden="true"><span></span><i></i><b></b></div><h3>Every node is<br>a starting point.</h3><p>Select a node on the map or in the list. Discover what connects to it.</p><button id="start-exploring" class="primary">Explore Project Lighthouse <span>→</span></button></div>
-        <div id="details" hidden><p id="node-category" class="category-pill"></p><h3 id="node-label"></h3><p id="node-description"></p><div id="node-spaces" class="spaces"></div><div class="connections-heading"><h4>VISIBLE CONNECTIONS</h4><span id="neighbor-count"></span></div><div id="neighbors"></div></div>
+        <div id="details" hidden><p id="node-category" class="category-pill"></p><h3 id="node-label"></h3><p id="node-community"></p><p id="node-description"></p><div id="node-spaces" class="spaces"></div><div class="connections-heading"><h4>VISIBLE CONNECTIONS</h4><span id="neighbor-count"></span></div><div id="neighbors"></div></div>
         <div id="inspector-note" class="inspector-note"><span class="note-symbol">✧</span><p>Work and life share one graph. Sometimes you only need a new perspective.</p></div>
       </aside>
     </div>

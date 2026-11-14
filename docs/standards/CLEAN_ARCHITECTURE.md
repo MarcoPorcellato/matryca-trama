@@ -78,6 +78,12 @@ Trama-owned view values and deterministic bounded layout. Its stdlib fixture
 generation may use `random`; no source, payload or producer profile is admitted.
 Existing package direction and source/client limits remain unchanged.
 
+The [community continuation](../superpowers/specs/2026-11-14-november-m1-communities.md)
+keeps topology analysis and deterministic group layout in that same pure core
+module. Session-only browser layout controls and any separately verified,
+explicitly initiated renderer relaxation act on presentation coordinates only;
+they add no source transport, dependency or graph-content capability.
+
 The owner-authorized `apps/synthetic_demo` composition is admitted by
 [ADR-0011](../decisions/ADR-0011-SYNTHETIC-GRAPH-DEMO.md). It is not a workspace
 distribution. Its fixture provider and presentation may use only standard
