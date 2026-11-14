@@ -28,6 +28,12 @@ separate work in [Plumber #654](https://github.com/MarcoPorcellato/matryca-plumb
 
 ## Release readiness — 2026-11-14
 
+The local [November M1 synthetic vertical](status/2026-11-14-november-m1-synthetic-scale.md)
+adds a fixed 1,200-page fictional source fixture, journal-excluded Atlas,
+bounded paging and a Python measurement command. It is a candidate, not a
+release or source admission. Its deterministic grid does not implement semantic
+communities; remaining November M1 acceptance criteria stay open.
+
 Published `main` was observed at `b2a58311abb0f9c38b25f111a3d35e39adb8bbbd`;
 Foundation and Python contracts checks passed at that head. A local candidate
 contains an unreleased Credits accessible-name correction. The [release-readiness

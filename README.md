@@ -103,6 +103,30 @@ This is an experimental demo, not a supported Logseq app or release. See
 [the scoped design](docs/superpowers/specs/2026-10-26-synthetic-graph-demo-design.md)
 and [ADR-0011](docs/decisions/ADR-0011-SYNTHETIC-GRAPH-DEMO.md).
 
+## November M1 synthetic Atlas
+
+The local November M1 candidate adds an explicit scale scenario:
+
+```bash
+uv run --all-packages python -m apps.synthetic_demo --scenario scale
+```
+
+It generates a deterministic fictional 1,200-page source fixture and presents
+its journal-excluded Atlas. Source and Atlas counts are distinct. The small
+24-node demo remains the default. The scale view uses a paged node list;
+Focus, path finding and history operate on the complete Atlas, not one list
+page. Missing annotations are displayed explicitly, without assigning invented
+work/personal membership. This is not a measured limit for real Logseq graphs.
+
+For one bounded Python-only generation/layout/memory measurement:
+
+```bash
+uv run --all-packages python -m scripts.benchmark_synthetic_scale
+```
+
+This reports process memory and Python durations; it does not measure browser
+frame rate or qualify Plumber. See the [scale design](docs/superpowers/specs/2026-11-14-november-m1-synthetic-scale.md).
+
 ## Principles
 
 - For Logseq OG, Markdown files remain authoritative. For Logseq DB, the

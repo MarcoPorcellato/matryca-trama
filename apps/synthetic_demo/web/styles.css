@@ -457,6 +457,9 @@ legend {
   font-size:11px;
   color:#b9c7d4
 }
+.list-pagination { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:8px; font-size:10px; color:var(--muted) }
+.list-pagination button { background:#1c2a35; border-radius:5px; padding:7px; font-size:10px }
+.list-pagination button:disabled { opacity:.4; cursor:not-allowed }
 .node-row:hover {
   background:#1c2a35
 }

@@ -25,7 +25,15 @@ def script_json(value: object) -> str:
     )
 
 
-def render_document() -> str:
+def render_document(scenario: str = "demo") -> str:
+    if scenario == "demo":
+        view = demo_view()
+    elif scenario == "scale":
+        from .scale_scenario import scale_view
+
+        view = scale_view()
+    else:
+        raise ValueError("unknown synthetic scenario")
     renderer = (HERE / "vendor/vis-network.min.js").read_bytes()
     if hashlib.sha256(renderer).hexdigest() != RENDERER_SHA256:
         raise ValueError("renderer integrity mismatch")
@@ -55,7 +63,7 @@ def render_document() -> str:
     replacements = {
         "@@CSP@@": html.escape(policy, quote=True),
         "@@STYLE@@": (HERE / "web/styles.css").read_text(),
-        "@@DATA@@": script_json(demo_view()),
+        "@@DATA@@": script_json(view),
         "@@LICENSES@@": html.escape(licenses),
         "@@SCRIPTS@@": "\n".join("<script>" + s + "</script>" for s in scripts),
     }
@@ -96,5 +104,5 @@ def _write_document(root: Path, document: str) -> Path:
     return root / "build/synthetic-demo/index.html"
 
 
-def build_document() -> Path:
-    return _write_document(REPOSITORY, render_document())
+def build_document(scenario: str = "demo") -> Path:
+    return _write_document(REPOSITORY, render_document(scenario))

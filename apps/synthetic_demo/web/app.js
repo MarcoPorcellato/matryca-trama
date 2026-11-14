@@ -12,6 +12,17 @@
   let state = historyState(history);
   let network = null, graphNodes = null, graphEdges = null;
   let presenting = false, initialFitPending = true;
+  const pageSize = 100;
+  let listPage = 0;
+  if (view.scale) {
+    $('contexts').hidden=true;
+    $('categories').hidden=true;
+    $('list-pagination').hidden=false;
+    $('inspector-note').hidden=true;
+    $('subtitle').textContent='Explore a deterministic fictional graph.';
+    $('source-status').textContent =
+      'Fictional Atlas: '+view.sourceNodeCount+' source pages; '+view.journalCount+' journal pages excluded from this view.';
+  }
   function scrollTargets() {
     return {page:document.scrollingElement,list:$('node-list'),details:$('details')};
   }
@@ -39,7 +50,7 @@
   }
   if (window.vis && window.vis.Network && window.vis.DataSet) {
     graphNodes = new window.vis.DataSet(view.nodes.map(n => ({
-      id:n.id,label:n.label,x:n.x,y:n.y,shape:'dot',size:9+Math.sqrt(n.degree)*3,
+      id:n.id,label:view.scale?'':n.label,x:n.x,y:n.y,shape:'dot',size:9+Math.sqrt(n.degree)*3,
       title:element('span','',n.label),borderWidth:1.4,
       color:{background:categories[n.category][1],border:categories[n.category][1],
         highlight:{background:categories[n.category][1],border:'#f2fff8'},hover:{background:categories[n.category][1],border:'#e4fff1'}},
@@ -128,17 +139,27 @@
     $('history-position').setAttribute('aria-label','Step '+(history.index+1)+' of '+history.entries.length);
     $('node-count').textContent=current.nodes.length;$('edge-count').textContent=current.edges.length;
     $('list-count').textContent=countLabel(current.nodes.length,'node');
-    $('view-title').textContent={all:'The whole picture',work:'The work perspective',personal:'The personal perspective'}[state.context];
+    $('view-title').textContent=view.scale?'Synthetic Atlas':{all:'The whole picture',work:'The work perspective',personal:'The personal perspective'}[state.context];
     $('empty').hidden=current.nodes.length!==0;
     $('search').value=state.query;
     document.querySelectorAll('[data-context]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.context===state.context)));
     document.querySelectorAll('[data-category]').forEach(b=>{b.checked=state.categories.includes(b.dataset.category);});
-    $('node-list').replaceChildren(...current.nodes.map(n=>nodeButton(n,n.id===state.selected,false)));
+    const lastPage=Math.max(0,Math.ceil(current.nodes.length/pageSize)-1);
+    listPage=Math.min(listPage,lastPage);
+    const shown=view.scale?current.nodes.slice(listPage*pageSize,(listPage+1)*pageSize):current.nodes;
+    $('node-list').replaceChildren(...shown.map(n=>nodeButton(n,n.id===state.selected,false)));
+    if (view.scale) {
+      $('list-previous').disabled=listPage===0;
+      $('list-next').disabled=listPage===lastPage;
+      $('list-position').textContent=current.nodes.length
+        ? (listPage*pageSize+1)+'–'+Math.min((listPage+1)*pageSize,current.nodes.length)+' of '+current.nodes.length
+        : '0 of 0';
+    }
     if (!current.nodes.length) $('node-list').append(element('p','no-neighbors','No results. Try a different filter.'));
     if (network) {
       graphNodes.update(view.nodes.map(n=>{
         const onPath=pathNodes.has(n.id), color=categories[n.category][1];
-        return {id:n.id,hidden:!ids.has(n.id),borderWidth:onPath?3:1.4,
+        return {id:n.id,hidden:!ids.has(n.id),label:view.scale?(onPath||n.id===state.selected?n.label:''):n.label,borderWidth:onPath?3:1.4,
           font:{color:onPath?'#ffe5ab':'#bfced7'},
           color:{background:color,border:onPath?'#ffd68a':color,
             highlight:{background:color,border:onPath?'#ffd68a':'#f2fff8'},
@@ -165,8 +186,8 @@
     $('start-exploring').textContent=suggestion?'Explore '+suggestion.label:'Change the filters';
     if (suggestion) $('start-exploring').append(element('span','','→'));
     if (node) {
-      $('node-label').textContent=node.label;$('node-description').textContent=node.description;
-      $('node-category').textContent=categories[node.category][0];$('node-category').style.color=categories[node.category][1];
+      $('node-label').textContent=node.label;$('node-description').textContent=node.description ?? 'No description available.';
+      $('node-category').textContent=view.scale?(node.materialized===false?'Missing page':'Page'):categories[node.category][0];$('node-category').style.color=categories[node.category][1];
       $('node-spaces').replaceChildren(...node.spaces.map(s=>element('span','',s==='work'?'Work':'Personal')));
       const adjacent = neighbors(current,node.id);
       $('neighbor-count').textContent=adjacent.length;
@@ -190,7 +211,16 @@
     const restoring = traveling || (action.type === 'search' && next.index < captured.index);
     const destination = restoring ? historyPresentation(next) : null;
     initialFitPending=false;presenting=true;
-    history=next;state=historyState(history);render();
+    history=next;state=historyState(history);
+    if (view.scale) {
+      if (['search','context','category','scope','reset'].includes(action.type)) listPage=0;
+      if (state.selected && (action.type==='select' || traveling
+        || ['search','context','category','scope','reset'].includes(action.type))) {
+        const index=visibleGraph(view,state).nodes.findIndex(node=>node.id===state.selected);
+        if (index>=0) listPage=Math.floor(index/pageSize);
+      }
+    }
+    render();
     const pathAction = ['path-start','path-end','clear-path'].includes(action.type);
     if (!destination && !pathAction && state.scope === 'connections') {
       fit();
@@ -227,6 +257,10 @@
   $('history-back').addEventListener('click',()=>dispatch({type:'back'},false));
   $('history-forward').addEventListener('click',()=>dispatch({type:'forward'},false));
   $('reset').addEventListener('click',()=>dispatch({type:'reset'},false));
+  $('list-previous').addEventListener('click',()=>{if(listPage>0){listPage--;render();}});
+  $('list-next').addEventListener('click',()=>{
+    if ((listPage+1)*pageSize<visibleGraph(view,state).nodes.length){listPage++;render();}
+  });
   $('start-exploring').addEventListener('click',()=>dispatch({type:'select',value:$('start-exploring').dataset.suggested},true));
   $('zoom-in').addEventListener('click',()=>zoom(1.25));$('zoom-out').addEventListener('click',()=>zoom(.8));$('fit').addEventListener('click',fit);
   $('credits-open').addEventListener('click',()=>$('credits').showModal());

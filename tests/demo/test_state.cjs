@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+require('./test_scale_ui.cjs');
 const { initialState, reduceState, visibleGraph, neighbors, suggestedNode, filteredGraph, initialHistory, historyState, reduceHistory } = require('../../apps/synthetic_demo/web/state.js');
 const { historyPresentation, rememberPresentation } = require('../../apps/synthetic_demo/web/state.js');
 const view = { nodes: [

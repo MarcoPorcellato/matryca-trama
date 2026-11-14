@@ -29,5 +29,13 @@ app-specific boundary checks because the existing validator scans packages.
 No package map, lock, qualification input or qualification workflow changes.
 
 No MA, producer, comparator, real-graph or native DB operation is authorized.
+
+## November M1 additive synthetic variant — 2026-11-14
+
+The owner authorized the reviewed [synthetic scale design](../superpowers/specs/2026-11-14-november-m1-synthetic-scale.md).
+Admit its explicit fixed scale scenario and the exact pure core/application
+module edge recorded in the canonical standard. Preserve the default small
+demo, fixed output lifecycle, pinned renderer, no outbound requests and source
+admission boundaries. This adds no package, dependency or real-graph route.
 Ordinary tests and browser functional verification exercise fictional data
 only. Broader consumer admission and programme completion remain separate.

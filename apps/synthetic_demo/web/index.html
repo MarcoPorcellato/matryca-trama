@@ -14,7 +14,7 @@
     <div class="header-meta"><span class="demo-badge">Demo data</span><button class="text-button" id="credits-open">Credits</button></div>
   </header>
   <main>
-    <div class="intro"><div><p class="eyebrow">YOUR WORLD, CONNECTED</p><h1>Ideas find their thread.</h1><p class="subtitle">People, projects and curiosity. One graph, many perspectives.</p></div><p class="source-status"><span></span>No graph connected<br><small>This scenario is entirely fictional.</small></p></div>
+    <div class="intro"><div><p class="eyebrow">YOUR WORLD, CONNECTED</p><h1>Ideas find their thread.</h1><p id="subtitle" class="subtitle">People, projects and curiosity. One graph, many perspectives.</p></div><p id="source-status" class="source-status"><span></span>No graph connected<br><small>This scenario is entirely fictional.</small></p></div>
     <div class="toolbar">
       <div class="history-controls" role="group" aria-label="Demo navigation history">
         <button id="history-back" type="button" disabled><span aria-hidden="true">←</span> Back</button>
@@ -22,7 +22,7 @@
         <button id="history-forward" type="button" disabled>Forward <span aria-hidden="true">→</span></button>
       </div>
       <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input id="search" type="search" aria-label="Search graph" placeholder="Search for a page, an idea…" autocomplete="off"></label>
-      <div class="contexts" role="group" aria-label="Graph perspective"><button data-context="all" aria-pressed="true">All</button><button data-context="work" aria-pressed="false">Work</button><button data-context="personal" aria-pressed="false">Personal</button></div>
+      <div id="contexts" class="contexts" role="group" aria-label="Graph perspective"><button data-context="all" aria-pressed="true">All</button><button data-context="work" aria-pressed="false">Work</button><button data-context="personal" aria-pressed="false">Personal</button></div>
       <button id="reset" class="secondary" aria-label="Reset demo">↺ <span>Reset demo</span></button>
     </div>
     <div class="scope-toolbar">
@@ -58,7 +58,7 @@
     <div class="workspace">
       <aside class="explore panel" aria-label="Explore the graph">
         <div class="panel-heading"><h2>Explore</h2><span id="list-count">24 nodes</span></div>
-        <fieldset><legend>NODE TYPES</legend><div class="category-grid">
+        <fieldset id="categories"><legend>NODE TYPES</legend><div class="category-grid">
           <label><input type="checkbox" data-category="note" checked><i class="dot note"></i>Notes</label>
           <label><input type="checkbox" data-category="project" checked><i class="dot project"></i>Projects</label>
           <label><input type="checkbox" data-category="journal" checked><i class="dot journal"></i>Journals</label>
@@ -66,6 +66,7 @@
         </div></fieldset>
         <h3 class="list-heading">IN THIS VIEW</h3>
         <div id="node-list" class="node-list" tabindex="-1" aria-label="Node list"></div>
+        <nav id="list-pagination" class="list-pagination" aria-label="Node list pages" hidden><button id="list-previous" type="button">Previous</button><span id="list-position" aria-live="polite"></span><button id="list-next" type="button">Next</button></nav>
         <div class="explore-footer">Node size reflects<br>the number of connections.</div>
       </aside>
       <section class="graph-panel panel" aria-label="Connection map">
@@ -78,7 +79,7 @@
         <div class="panel-heading"><h2>Follow a thread</h2><span class="tiny-mark">↗</span></div>
         <div id="inspector-empty" class="inspector-empty"><div class="orbit" aria-hidden="true"><span></span><i></i><b></b></div><h3>Every node is<br>a starting point.</h3><p>Select a node on the map or in the list. Discover what connects to it.</p><button id="start-exploring" class="primary">Explore Project Lighthouse <span>→</span></button></div>
         <div id="details" hidden><p id="node-category" class="category-pill"></p><h3 id="node-label"></h3><p id="node-description"></p><div id="node-spaces" class="spaces"></div><div class="connections-heading"><h4>VISIBLE CONNECTIONS</h4><span id="neighbor-count"></span></div><div id="neighbors"></div></div>
-        <div class="inspector-note"><span class="note-symbol">✧</span><p>Work and life share one graph. Sometimes you only need a new perspective.</p></div>
+        <div id="inspector-note" class="inspector-note"><span class="note-symbol">✧</span><p>Work and life share one graph. Sometimes you only need a new perspective.</p></div>
       </aside>
     </div>
     <p id="status" class="sr-only" role="status" aria-live="polite"></p>

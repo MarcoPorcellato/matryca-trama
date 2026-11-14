@@ -70,6 +70,14 @@ authority.
 
 ### Admitted synthetic demo application
 
+The owner-authorized November M1 scale variant adds the pure existing-package
+module `trama_core.exploration` and application module `scale_scenario.py`, under
+the [scale design](../superpowers/specs/2026-11-14-november-m1-synthetic-scale.md).
+Only `scale_scenario.py` may import `trama_core.exploration` for immutable
+Trama-owned view values and deterministic bounded layout. Its stdlib fixture
+generation may use `random`; no source, payload or producer profile is admitted.
+Existing package direction and source/client limits remain unchanged.
+
 The owner-authorized `apps/synthetic_demo` composition is admitted by
 [ADR-0011](../decisions/ADR-0011-SYNTHETIC-GRAPH-DEMO.md). It is not a workspace
 distribution. Its fixture provider and presentation may use only standard

@@ -13,10 +13,11 @@ def main() -> None:
     parser.add_argument(
         "--serve", action="store_true", help="Serve a local preview on loopback"
     )
+    parser.add_argument("--scenario", choices=("demo", "scale"), default="demo")
     args = parser.parse_args()
-    path = build_document()
+    path = build_document(args.scenario)
     if args.serve:
-        serve_document(render_document())
+        serve_document(render_document(args.scenario))
     else:
         print(path)
 
