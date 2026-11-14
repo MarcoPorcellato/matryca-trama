@@ -2,6 +2,10 @@
 
 Date: 2026-11-14. Status: proposed delivery sequence; not a release or source admission.
 
+Later planning follow-ups define the [5k/20k experimental envelope](2026-11-14-synthetic-scale-envelope.md)
+and [first public synthetic preview](2026-11-14-first-public-preview.md). These
+preserve the historical evidence below; no large test or publication is implied.
+
 ## Terminology and planning authority
 
 Here **November M1** names the realistic-scale synthetic milestone in the

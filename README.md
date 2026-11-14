@@ -179,6 +179,14 @@ uv run --all-packages python -m scripts.benchmark_synthetic_scale
 This reports process memory and Python durations; it does not measure browser
 frame rate or qualify Plumber. See the [scale design](docs/superpowers/specs/2026-11-14-november-m1-synthetic-scale.md).
 
+Larger 5,000/20,000-source-page cases are **planned, not implemented or tested**.
+The [proposed scale protocol](docs/superpowers/plans/2026-11-14-synthetic-scale-envelope.md)
+defines separate experimental profiles, resource limits and staged stop rules;
+the normal builder remains limited to the existing scenarios. The
+[first public preview proposal](docs/superpowers/plans/2026-11-14-first-public-preview.md)
+targets an offline synthetic demonstration within current bounds. No preview
+version, release date or publication has been approved.
+
 ## Principles
 
 - For Logseq OG, Markdown files remain authoritative. For Logseq DB, the

@@ -64,6 +64,15 @@ plan](superpowers/plans/2026-11-14-next-release-readiness.md) records the propos
 sequence and separate review, source-admission and publication gates. It is not an
 accepted public ADR or a release.
 
+The [5k/20k protocol](superpowers/plans/2026-11-14-synthetic-scale-envelope.md)
+is planning-only: source-page targets, experimental capacity profiles, Python
+resource budgets and a separate decision before 20k. No large fixture or probe
+has run, and browser experiments remain held. Standard bounds stay unchanged.
+The [first public preview proposal](superpowers/plans/2026-11-14-first-public-preview.md)
+keeps the existing synthetic demo independent of those experiments and records
+the CI-trigger decision needed before integrating the full local candidate.
+It authorizes no publication or producer execution.
+
 ## Observed implementation and evidence — 2026-10-25
 
 The main snapshot observed on 2026-10-25 was `d21f2adb2101ce5fae222f6235925c1d66ece126`, tree
