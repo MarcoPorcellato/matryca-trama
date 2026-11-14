@@ -54,6 +54,15 @@ The restricted producer admission still binds original Plumber `2.1.0a3`,
 Parser `1.9.0`, the exact closure/runtime and an authenticated synthetic fixture.
 New upstream versions, source research and ordinary CI do not change that tuple.
 
+The live audit found no Trama GitHub Releases. PR #47 is still open at
+`21d5d5072c6438a68a8938854373271f04ae5ecd`: Foundation and Dependency Review
+pass, Python contracts fail, and qualification jobs are skipped. The local
+test correction is not a green remote PR. [Plumber #654](https://github.com/MarcoPorcellato/matryca-plumber/issues/654)
+remains open; Plumber’s latest published release is still
+[v2.1.0-alpha.3](https://github.com/MarcoPorcellato/matryca-plumber/releases/tag/v2.1.0-alpha.3).
+Its finite limits and absent title profile do not cover the intended real-vault
+product. No new scale measurement was executed for this assessment.
+
 ## Delivery sequence
 
 ### 1. Consolidate and verify the development candidate
@@ -113,8 +122,10 @@ separate. PolyForm Noncommercial and contributor-rights requirements remain.
 
 ## Review and publication checklist
 
-- [ ] Candidate source and documentation reviewed together by Astra Medium.
-- [ ] Ordinary checks pass on the exact candidate; remaining browser debt stated.
+- [x] Candidate source and documentation reviewed together by Astra Medium (PASS).
+- [x] Ordinary checks pass on the local candidate; remaining browser debt stated.
+      Verified: 61 Node, 68 contract and 11 demo Python tests; architecture,
+      synthetic-demo and foundation validators. No hosted candidate CI claimed.
 - [ ] Safe #47 integration path established without unintended producer runs.
 - [ ] Hosted PR checks and protections reverified if publication is authorized.
 - [ ] Distribution contents, license notices, checksums, version and rollback
