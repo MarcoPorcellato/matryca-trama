@@ -1,12 +1,15 @@
 """Behavior and authority boundaries for the fictional graph application."""
 
 import copy
+import base64
 import hashlib
+import html
 import http.client
 from html.parser import HTMLParser
 from http.server import HTTPServer
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 import threading
@@ -38,6 +41,35 @@ class Markup(HTMLParser):
 
 
 class DemoTests(unittest.TestCase):
+    def test_credits_dialog_has_an_accessible_heading(self):
+        class DialogMarkup(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.dialog = None
+                self.headings = {}
+                self.current = None
+
+            def handle_starttag(self, tag, attrs):
+                attrs = dict(attrs)
+                if tag == "dialog" and attrs.get("id") == "credits":
+                    self.dialog = attrs
+                if tag == "h2" and attrs.get("id"):
+                    self.current = attrs["id"]
+
+            def handle_data(self, data):
+                if self.current:
+                    self.headings[self.current] = self.headings.get(self.current, "") + data
+
+            def handle_endtag(self, tag):
+                if tag == "h2":
+                    self.current = None
+
+        markup = DialogMarkup()
+        markup.feed(build.render_document())
+        self.assertIsNotNone(markup.dialog)
+        heading_id = markup.dialog.get("aria-labelledby")
+        self.assertEqual(markup.headings.get(heading_id), "One demo, many threads")
+
     def test_gateway_is_invented_and_has_complete_valid_topology(self):
         snapshot = SyntheticDemoGateway().snapshot()
         self.assertEqual(len(snapshot.topology.nodes), 24)
@@ -74,7 +106,7 @@ class DemoTests(unittest.TestCase):
             parsed = Markup()
             parsed.feed(build.render_document())
         self.assertNotIn("img", parsed.tags)
-        self.assertEqual(parsed.tags.count("script"), 5)
+        self.assertEqual(parsed.tags.count("script"), 8)
 
     def test_document_is_deterministic_self_contained_and_bounded(self):
         document = build.render_document()
@@ -87,6 +119,33 @@ class DemoTests(unittest.TestCase):
         self.assertEqual(parsed.language, "en")
         self.assertIn("Demo data", document)
         self.assertLess(len(document.encode()), 1_048_576)
+
+    def test_fixed_presentation_modules_have_exact_script_hashes(self):
+        document = build.render_document()
+        parsed = Markup()
+        parsed.feed(document)
+        executable_scripts = re.findall(r"<script>(.*?)</script>", document, re.S)
+        self.assertEqual(len(executable_scripts), 7)
+        for source in executable_scripts:
+            digest = base64.b64encode(hashlib.sha256(source.encode()).digest()).decode()
+            self.assertIn("'sha256-" + digest + "'", parsed.policy)
+        self.assertIn("TramaI18n", executable_scripts[1])
+        self.assertIn("attachTheme", executable_scripts[4])
+        self.assertIn("createPerformance", executable_scripts[5])
+        self.assertNotIn("'unsafe-inline'", parsed.policy.split("; style-src")[0])
+
+    def test_both_offline_views_include_readable_dependency_notices(self):
+        notices = (ROOT / "apps/synthetic_demo/vendor/EMBEDDED-NOTICES.txt").read_bytes()
+        self.assertEqual(
+            hashlib.sha256(notices).hexdigest(),
+            "3348be0b003cf082f7785c36166a210f06fbabb17ef049f1e05343b26f2dfa26",
+        )
+        self.assertEqual(notices.count(b"\n=== "), 12)
+        for scenario in ("demo", "scale"):
+            with self.subTest(scenario=scenario):
+                document = build.render_document(scenario)
+                credits = document.split('<pre id="renderer-licenses">', 1)[1].split("</pre>", 1)[0]
+                self.assertTrue(html.unescape(credits).endswith(notices.decode()))
 
     def test_official_renderer_is_pinned(self):
         raw = (ROOT / "apps/synthetic_demo/vendor/vis-network.min.js").read_bytes()

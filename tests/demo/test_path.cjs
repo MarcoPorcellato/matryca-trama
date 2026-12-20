@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { shortestPath } = require('../../apps/synthetic_demo/web/path.js');
+const { shortestPath, linkDirectionIn } = require('../../apps/synthetic_demo/web/path.js');
 const graph = {nodes:['s','a','b','c','t','alone'].map(id=>({id})),edges:[
   {id:'sc',from:'s',to:'c'},{id:'cb',from:'c',to:'b'},{id:'bt',from:'b',to:'t'},
   {id:'sa',from:'s',to:'a'},{id:'at',from:'a',to:'t'}]};
@@ -45,4 +45,34 @@ test('path projection leaves frozen input arrays and values untouched',()=>{
   const before=JSON.stringify(frozen);
   assert.deepEqual(shortestPath(frozen,'s','t'),{status:'found',nodeIds:['s','a','t'],edgeIds:['sa','at']});
   assert.equal(JSON.stringify(frozen),before);
+});
+
+test('direction survives reversed travel and excludes hidden endpoints', () => {
+  const view = {nodes:['a','b','c'].map(id => ({id})), edges:[
+    {id:'1',from:'a',to:'b'}, {id:'2',from:'a',to:'b'},
+    {id:'3',from:'b',to:'c'}, {id:'4',from:'c',to:'b'},
+    {id:'5',from:'a',to:'a'}, {id:'6',from:'a',to:'hidden'}]};
+  const direction = linkDirectionIn(view);
+  assert.equal(direction('a','b'), 'outgoing');
+  assert.equal(direction('b','a'), 'incoming');
+  assert.equal(direction('b','c'), 'mutual');
+  assert.equal(direction('a','a'), 'self');
+  assert.equal(direction('b','b'), null);
+  assert.equal(direction('a','c'), null);
+  assert.equal(direction('a','hidden'), null);
+  assert.deepEqual(shortestPath(view,'c','a'),
+    {status:'found',nodeIds:['c','b','a'],edgeIds:['3','1']});
+});
+
+test('direction is stable for frozen, reordered and delimiter-containing IDs', () => {
+  const view = {nodes:['a:b','c','a','b:c'].map(id => Object.freeze({id})), edges:[
+    Object.freeze({id:'1',from:'a:b',to:'c'}), Object.freeze({id:'2',from:'b:c',to:'a'})]};
+  Object.freeze(view.nodes); Object.freeze(view.edges); Object.freeze(view);
+  const before = JSON.stringify(view);
+  for (const snapshot of [view, {nodes:[...view.nodes].reverse(),edges:[...view.edges].reverse()}]) {
+    const direction = linkDirectionIn(snapshot);
+    assert.equal(direction('a:b','c'), 'outgoing');
+    assert.equal(direction('a','b:c'), 'incoming');
+  }
+  assert.equal(JSON.stringify(view), before);
 });

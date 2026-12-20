@@ -25,3 +25,7 @@ For package, contract, adapter, or dependency work, route through
 Treat them as canonical policy; dependency maps, validators, CI, and skills are
 projections. Stop when projection disagrees, package lacks admission, or
 proposed cross-repository responsibility contract is treated as accepted.
+
+For release-readiness work, consult the [proposed plan](docs/superpowers/plans/2026-11-14-next-release-readiness.md) alongside the canonical roadmap and contracts. It does not authorize publication, source admission, or real-graph access.
+
+The [5k/20k scale envelope](docs/superpowers/plans/2026-11-14-synthetic-scale-envelope.md) and [first public preview proposal](docs/superpowers/plans/2026-11-14-first-public-preview.md) are planning-only follow-ups. Preserve standard capacity bounds. Do not run large cases, open the full candidate PR, or publish a preview by treating those proposals as execution authority; inspect their resource and CI-trigger gates first.

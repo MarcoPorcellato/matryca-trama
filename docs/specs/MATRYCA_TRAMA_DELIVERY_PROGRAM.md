@@ -1,7 +1,7 @@
 # Matryca Trama Delivery Program
 
 **Status:** canonical long-horizon delivery specification
-**Observed published baseline (2026-10-25):** `d21f2adb2101ce5fae222f6235925c1d66ece126`
+**Observed published baseline (2026-11-14):** `b2a58311abb0f9c38b25f111a3d35e39adb8bbbd`
 **Historical experimental qualified baseline:** `862c5c89157f28c1985cde6145fc2c8af04a70b4`
 **Owner:** Matryca maintainer; every milestone requires explicit review and an evidence record.
 **Supersedes for current delivery status:**
@@ -11,6 +11,12 @@ which remains the historical Phase 0 authority.
 This document is a delivery contract, not a product announcement. It converts the
 current public Trama foundation into a sequence of bounded, falsifiable milestones.
 It never upgrades a planned boundary into an implemented or qualified feature.
+
+The [next-release assessment](../superpowers/plans/2026-11-14-next-release-readiness.md)
+records the current candidate and proposed near-term sequence. The dated
+2026-10-25 progress below remains historical evidence. Ordinary main checks
+and the fictional demo do not expand the restricted producer admission or
+authorize real-graph access. A release proposal is not a published release.
 
 ### Accepted cross-repository gateway ownership
 
@@ -32,9 +38,9 @@ repository-local deprecation or removal change. This ownership decision alone
 proved no runtime capability; the later separately admitted and implemented
 synthetic client has the narrow evidence below.
 
-### Current bounded progress — 2026-10-25
+### Historical bounded progress — 2026-10-25
 
-The observed main has tree `2b2e11c5937f350139e6ee46b2dde13a750a609b`.
+The main observed on 2026-10-25 had tree `2b2e11c5937f350139e6ee46b2dde13a750a609b`.
 It is a published source baseline, not a Trama product release or qualification
 of a later documentation candidate. The original **Product-M1** remains the
 incomplete epistemic utility tranche (Blocks 2–3 and conditional presentation).

@@ -11,6 +11,8 @@ how the change remains useful in the Community foundation.
 
 Keep pull requests small and focused. Documentation and contract changes should be complete, plain English, and consistent with the existing terminology. Do not add Pro source code, private Brain implementation details, vault data, credentials, generated caches, or speculative stack commitments.
 
+For release-readiness work, see the [proposed plan](docs/superpowers/plans/2026-11-14-next-release-readiness.md). It describes local candidate work and remaining gates; it is not a release or source-admission decision.
+
 ## Pull requests
 
 Describe what changed, why it matters, affected boundaries, tests or checks performed, and any known limitations. Add focused tests for behavior changes. Preserve Markdown authority, deterministic behavior, explicit write consent, and safe handling of untrusted vault content.

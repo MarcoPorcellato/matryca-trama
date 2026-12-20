@@ -4,87 +4,117 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="@@CSP@@">
-  <title>Matryca Trama · A thread between ideas</title>
+  <title data-i18n="document.title">Matryca Trama · A thread between ideas</title>
   <style>@@STYLE@@</style>
 </head>
 <body>
-  <a class="skip" href="#node-list">Skip to the node list</a>
+  <a class="skip" href="#node-list" data-i18n="common.skip">Skip to the node list</a>
   <header class="app-header">
-    <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 27V12l13 8 13-8v15l-13-8Z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg><div><strong>Matryca <span>Trama</span></strong><small>A SPACE FOR YOUR CONNECTIONS</small></div></div>
-    <div class="header-meta"><span class="demo-badge">Demo data</span><button class="text-button" id="credits-open">Credits</button></div>
+    <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 27V12l13 8 13-8v15l-13-8Z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg><div><strong>Matryca <span>Trama</span></strong><small data-i18n="brand.caption">A SPACE FOR YOUR CONNECTIONS</small></div></div>
+    <div class="header-meta">
+      <span class="demo-badge" data-i18n="header.demo_data">Demo data</span>
+      <label><span class="sr-only" data-i18n="language.label">Language</span><select id="language-select" aria-label="Language" data-i18n-aria-label="language.label"><option value="en" selected data-i18n="language.english">English</option><option value="it" data-i18n="language.italian">Italiano</option></select></label>
+      <label><span class="sr-only" data-i18n="theme.label">Theme</span><select id="theme-select" aria-label="Theme" data-i18n-aria-label="theme.label"><option value="system" selected data-i18n="theme.system">System</option><option value="light" data-i18n="theme.light">Light</option><option value="dark" data-i18n="theme.dark">Dark</option></select></label>
+      <button class="text-button" id="credits-open" data-i18n="credits.open">Credits</button>
+    </div>
   </header>
   <main>
-    <div class="intro"><div><p class="eyebrow">YOUR WORLD, CONNECTED</p><h1>Ideas find their thread.</h1><p class="subtitle">People, projects and curiosity. One graph, many perspectives.</p></div><p class="source-status"><span></span>No graph connected<br><small>This scenario is entirely fictional.</small></p></div>
+    <div class="intro"><div><p class="eyebrow" data-i18n="intro.eyebrow">YOUR WORLD, CONNECTED</p><h1 data-i18n="intro.title">Ideas find their thread.</h1><p id="subtitle" class="subtitle" data-i18n="intro.subtitle">People, projects and curiosity. One graph, many perspectives.</p></div><p id="source-status" class="source-status"><span aria-hidden="true"></span><span id="source-status-text" data-i18n="source.no_graph">No graph connected</span><br><small id="source-fictional" data-i18n="source.fictional">This scenario is entirely fictional.</small></p></div>
     <div class="toolbar">
-      <div class="history-controls" role="group" aria-label="Demo navigation history">
-        <button id="history-back" type="button" disabled><span aria-hidden="true">←</span> Back</button>
+      <div class="history-controls" role="group" aria-label="Demo navigation history" data-i18n-aria-label="history.group">
+        <button id="history-back" type="button" disabled><span aria-hidden="true">←</span> <span data-i18n="history.back">Back</span></button>
         <span id="history-position" class="history-position" aria-label="Step 1 of 1">1 / 1</span>
-        <button id="history-forward" type="button" disabled>Forward <span aria-hidden="true">→</span></button>
+        <button id="history-forward" type="button" disabled><span data-i18n="history.forward">Forward</span> <span aria-hidden="true">→</span></button>
       </div>
-      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input id="search" type="search" aria-label="Search graph" placeholder="Search for a page, an idea…" autocomplete="off"></label>
-      <div class="contexts" role="group" aria-label="Graph perspective"><button data-context="all" aria-pressed="true">All</button><button data-context="work" aria-pressed="false">Work</button><button data-context="personal" aria-pressed="false">Personal</button></div>
-      <button id="reset" class="secondary" aria-label="Reset demo">↺ <span>Reset demo</span></button>
+      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input id="search" type="search" aria-label="Search graph" placeholder="Search for a page, an idea…" data-i18n-aria-label="search.label" data-i18n-placeholder="search.placeholder" autocomplete="off"></label>
+      <div id="contexts" class="contexts" role="group" aria-label="Graph perspective" data-i18n-aria-label="context.label"><button data-context="all" aria-pressed="true" data-i18n="context.all">All</button><button data-context="work" aria-pressed="false" data-i18n="context.work">Work</button><button data-context="personal" aria-pressed="false" data-i18n="context.personal">Personal</button></div>
+      <button id="reset" class="secondary" aria-label="Reset demo" data-i18n-aria-label="reset.label">↺ <span data-i18n="reset.label">Reset demo</span></button>
     </div>
-    <div class="scope-toolbar">
-      <div class="scope-controls" role="group" aria-label="Graph scope" aria-describedby="scope-hint">
-        <button id="focus-connections" type="button" aria-pressed="false" aria-describedby="scope-description scope-hint" disabled>Focus connections</button>
-        <button id="show-all" type="button" disabled>Show all</button>
+    <details id="community-settings" class="community-settings" hidden>
+      <summary data-i18n="appearance.summary">Map appearance</summary>
+      <div class="community-controls">
+        <label><span data-i18n="appearance.spacing">Group spacing</span> <select id="group-spacing"><option value="compact" data-i18n="appearance.spacing.compact">Compact</option><option value="balanced" selected data-i18n="appearance.spacing.balanced">Balanced</option><option value="spread" data-i18n="appearance.spacing.spread">Spread</option></select></label>
+        <label><span data-i18n="appearance.labels">Labels</span> <select id="label-mode"><option value="hubs" data-i18n="appearance.labels.hubs">Hubs, selection and path</option><option value="selected" data-i18n="appearance.labels.selected">Selection and path</option></select></label>
+        <label><input id="edge-visibility" type="checkbox" checked> <span data-i18n="appearance.links.show">Show links</span></label>
+        <label><span data-i18n="appearance.links.opacity">Link opacity</span> <input id="edge-opacity" type="range" min="0.1" max="1" step="0.1" value="0.6"></label>
+        <button id="reset-appearance" type="button" data-i18n="appearance.reset">Reset appearance</button>
       </div>
-      <div class="scope-copy"><p id="scope-description">Select a node on the map or in the list first.</p><p id="scope-hint">Show all keeps your search and filters.</p></div>
+      <p data-i18n="appearance.note">Positions follow links. Communities are estimates from the fictional graph’s links, not verified topics. Colours repeat. Appearance controls do not change routes or graph counts.</p>
+      <ul id="community-legend" aria-label="Graph communities" data-i18n-aria-label="appearance.legend.aria"></ul>
+    </details>
+    <div class="scope-toolbar">
+      <div class="scope-controls" role="group" aria-label="Graph scope" data-i18n-aria-label="scope.group" aria-describedby="scope-hint">
+        <button id="focus-connections" type="button" aria-pressed="false" aria-describedby="scope-description scope-hint" disabled data-i18n="scope.focus">Focus connections</button>
+        <button id="show-all" type="button" disabled data-i18n="scope.show_all">Show all</button>
+      </div>
+      <div class="scope-copy"><p id="scope-description" data-i18n="scope.description.initial">Select a node on the map or in the list first.</p><p id="scope-hint" data-i18n="scope.hint">Show all keeps your search and filters.</p></div>
     </div>
     <details id="path-panel" class="path-panel">
-      <summary><strong>Find a path</strong><span id="path-summary">Choose two pages</span></summary>
+      <summary><strong data-i18n="path.heading">Find a path</strong><span id="path-summary">Choose two pages</span></summary>
       <div class="path-body">
-        <p id="path-hint">Choose pages in the current view. Links can be followed in either direction.</p>
-        <p id="path-scope">Search and filters limit the route, including every intermediate page.</p>
-        <p id="path-selected-hint">Select a page on the map or in the list first.</p>
+        <p id="path-hint" data-i18n="path.hint">Choose pages in the current view. Links can be followed in either direction.</p>
+        <p id="path-scope" data-i18n="path.scope.filtered">Search and filters limit the route, including every intermediate page.</p>
+        <p id="path-selected-hint" data-i18n="path.selected_hint.initial">Select a page on the map or in the list first.</p>
         <div class="path-controls">
           <div class="path-endpoint">
-            <label for="path-start">Start page</label>
+            <label for="path-start" data-i18n="path.start.label">Start page</label>
             <select id="path-start" aria-describedby="path-hint path-scope"></select>
-            <button id="use-selected-start" type="button" class="secondary" aria-describedby="path-selected-hint" disabled>Use selected as start</button>
+            <button id="use-selected-start" type="button" class="secondary" aria-describedby="path-selected-hint" disabled data-i18n="path.use_selected_start">Use selected as start</button>
           </div>
           <div class="path-endpoint">
-            <label for="path-end">End page</label>
+            <label for="path-end" data-i18n="path.end.label">End page</label>
             <select id="path-end" aria-describedby="path-hint path-scope"></select>
-            <button id="use-selected-end" type="button" class="secondary" aria-describedby="path-selected-hint" disabled>Use selected as end</button>
+            <button id="use-selected-end" type="button" class="secondary" aria-describedby="path-selected-hint" disabled data-i18n="path.use_selected_end">Use selected as end</button>
           </div>
-          <button id="clear-path" type="button" class="secondary" disabled>Clear path</button>
+          <button id="clear-path" type="button" class="secondary" disabled data-i18n="path.clear">Clear path</button>
         </div>
-        <p id="path-result" role="status" aria-live="polite">Choose a start and an end page.</p>
-        <ol id="path-steps" aria-label="Path from start to end" hidden></ol>
+        <p id="path-result" role="status" aria-live="polite" data-i18n="path.result.choose">Choose a start and an end page.</p>
+        <ol id="path-steps" aria-label="Path from start to end" data-i18n-aria-label="path.steps.aria" hidden></ol>
       </div>
     </details>
     <div class="workspace">
-      <aside class="explore panel" aria-label="Explore the graph">
-        <div class="panel-heading"><h2>Explore</h2><span id="list-count">24 nodes</span></div>
-        <fieldset><legend>NODE TYPES</legend><div class="category-grid">
-          <label><input type="checkbox" data-category="note" checked><i class="dot note"></i>Notes</label>
-          <label><input type="checkbox" data-category="project" checked><i class="dot project"></i>Projects</label>
-          <label><input type="checkbox" data-category="journal" checked><i class="dot journal"></i>Journals</label>
-          <label><input type="checkbox" data-category="tag" checked><i class="dot tag"></i>Tags</label>
+      <aside class="explore panel" aria-label="Explore the graph" data-i18n-aria-label="explore.aria">
+        <div class="panel-heading"><h2 data-i18n="explore.heading">Explore</h2><span id="list-count">24 nodes</span></div>
+        <fieldset id="categories"><legend data-i18n="category.legend">NODE TYPES</legend><div class="category-grid">
+          <label><input type="checkbox" data-category="note" checked><i class="dot note"></i><span data-i18n="category.notes">Notes</span></label>
+          <label><input type="checkbox" data-category="project" checked><i class="dot project"></i><span data-i18n="category.projects">Projects</span></label>
+          <label><input type="checkbox" data-category="journal" checked><i class="dot journal"></i><span data-i18n="category.journals">Journals</span></label>
+          <label><input type="checkbox" data-category="tag" checked><i class="dot tag"></i><span data-i18n="category.tags">Tags</span></label>
         </div></fieldset>
-        <h3 class="list-heading">IN THIS VIEW</h3>
-        <div id="node-list" class="node-list" tabindex="-1" aria-label="Node list"></div>
-        <div class="explore-footer">Node size reflects<br>the number of connections.</div>
+        <h3 class="list-heading" data-i18n="list.heading">IN THIS VIEW</h3>
+        <div id="node-list" class="node-list" tabindex="-1" aria-label="Node list" data-i18n-aria-label="list.aria"></div>
+        <nav id="list-pagination" class="list-pagination" aria-label="Node list pages" data-i18n-aria-label="list.pagination.aria" hidden><button id="list-previous" type="button" data-i18n="list.previous">Previous</button><span id="list-position" aria-live="polite"></span><button id="list-next" type="button" data-i18n="list.next">Next</button></nav>
+        <div class="explore-footer" data-i18n="list.footer">Node size reflects<br>the number of connections.</div>
       </aside>
-      <section class="graph-panel panel" aria-label="Connection map">
-        <div class="graph-heading"><div><span class="eyebrow">CONNECTION MAP</span><h2 id="view-title">The whole picture</h2></div><div class="graph-totals">Nodes <strong id="node-count">24</strong> <span>·</span> Links <strong id="edge-count">46</strong></div></div>
-        <div id="graph" role="img" aria-label="Interactive graph; equivalent navigation is available in the node list"></div>
-        <div id="empty" class="empty" hidden><span>∅</span><h3>No nodes in this view</h3><p>Try another search or reset the filters.</p></div>
-        <div class="graph-footer"><span>Drag to explore. Select to discover.</span><div class="zoom" role="group" aria-label="Map controls"><button id="zoom-out" aria-label="Zoom out">−</button><button id="fit" aria-label="Fit graph">⊡</button><button id="zoom-in" aria-label="Zoom in">+</button></div></div>
+      <section class="graph-panel panel" aria-label="Connection map" data-i18n-aria-label="graph.aria">
+        <div class="graph-heading"><div><span class="eyebrow" data-i18n="graph.eyebrow">CONNECTION MAP</span><h2 id="view-title">The whole picture</h2></div><div class="graph-totals"><span data-i18n="graph.totals.nodes">Nodes</span> <strong id="node-count">24</strong> <span>·</span> <span data-i18n="graph.totals.links">Links</span> <strong id="edge-count">46</strong></div></div>
+        <div id="graph" role="img" aria-label="Interactive graph; equivalent navigation is available in the node list" data-i18n-aria-label="graph.canvas.aria"></div>
+        <div id="community-overlay" aria-hidden="true"></div>
+        <div id="empty" class="empty" hidden><span>∅</span><h3 data-i18n="graph.empty.heading">No nodes in this view</h3><p data-i18n="graph.empty.text">Try another search or reset the filters.</p></div>
+        <div class="graph-footer"><span data-i18n="graph.footer">Drag to explore. Select to discover.</span><div class="zoom" role="group" aria-label="Map controls" data-i18n-aria-label="graph.controls.aria"><button id="zoom-out" aria-label="Zoom out" data-i18n-aria-label="graph.zoom_out">−</button><button id="fit" aria-label="Fit graph" data-i18n-aria-label="graph.fit">⊡</button><button id="zoom-in" aria-label="Zoom in" data-i18n-aria-label="graph.zoom_in">+</button></div></div>
       </section>
-      <aside class="inspector panel" aria-label="Node details">
-        <div class="panel-heading"><h2>Follow a thread</h2><span class="tiny-mark">↗</span></div>
-        <div id="inspector-empty" class="inspector-empty"><div class="orbit" aria-hidden="true"><span></span><i></i><b></b></div><h3>Every node is<br>a starting point.</h3><p>Select a node on the map or in the list. Discover what connects to it.</p><button id="start-exploring" class="primary">Explore Project Lighthouse <span>→</span></button></div>
-        <div id="details" hidden><p id="node-category" class="category-pill"></p><h3 id="node-label"></h3><p id="node-description"></p><div id="node-spaces" class="spaces"></div><div class="connections-heading"><h4>VISIBLE CONNECTIONS</h4><span id="neighbor-count"></span></div><div id="neighbors"></div></div>
-        <div class="inspector-note"><span class="note-symbol">✧</span><p>Work and life share one graph. Sometimes you only need a new perspective.</p></div>
+      <aside class="inspector panel" aria-label="Node details" data-i18n-aria-label="inspector.aria">
+        <div class="panel-heading"><h2 data-i18n="inspector.heading">Follow a thread</h2><span class="tiny-mark">↗</span></div>
+        <div id="inspector-empty" class="inspector-empty"><div class="orbit" aria-hidden="true"><span></span><i></i><b></b></div><h3 data-i18n="inspector.empty.heading">Every node is a starting point.</h3><p data-i18n="inspector.empty.text">Select a node on the map or in the list. Discover what connects to it.</p><button id="start-exploring" class="primary">Explore Project Lighthouse <span>→</span></button></div>
+        <div id="details" hidden><p id="node-category" class="category-pill"></p><h3 id="node-label"></h3><p id="node-community"></p><p id="node-description"></p><div id="node-spaces" class="spaces"></div><div class="connections-heading"><h4 data-i18n="connections.heading">VISIBLE CONNECTIONS</h4><span id="neighbor-count"></span></div><div id="neighbors" aria-label="Visible connections" data-i18n-aria-label="connections.aria"></div></div>
+        <details id="performance-panel" class="performance-panel" hidden>
+          <summary data-i18n="performance.summary">Browser measurement</summary>
+          <p id="performance-instructions" data-i18n="performance.instructions">Startup reports a UI-ready proxy after the fitted renderer draws and the next animation frame. It does not measure display-ready or GPU completion. The opt-in check moves and zooms the camera for 3 seconds; it does not change graph data or layout.</p>
+          <div class="performance-controls">
+            <button id="performance-run" type="button" disabled data-i18n="performance.run">Run 3-second motion check</button>
+            <button id="performance-stop" type="button" disabled data-i18n="performance.stop">Stop</button>
+          </div>
+          <p id="performance-startup" class="performance-startup" data-status="pending" aria-live="polite" data-i18n="performance.startup.pending">Waiting for the initial fitted draw and next animation frame.</p>
+          <p id="performance-status" class="performance-status" role="status" aria-live="polite" data-i18n="performance.startup.pending">Waiting for the initial fitted draw and next animation frame.</p>
+          <pre id="performance-report" class="performance-report" data-status="pending" role="region" aria-label="Measurement report" data-i18n-aria-label="performance.report.aria">{"status":"pending"}</pre>
+        </details>
+        <div id="inspector-note" class="inspector-note"><span class="note-symbol">✧</span><p data-i18n="inspector.note">Work and life share one graph. Sometimes you only need a new perspective.</p></div>
       </aside>
     </div>
     <p id="status" class="sr-only" role="status" aria-live="polite"></p>
-    <footer class="page-footer"><span>MATRYCA TRAMA <span class="muted">/</span> SYNTHETIC PREVIEW</span><span>Fictional content only · No personal source connected</span></footer>
+    <footer class="page-footer"><span data-i18n="footer.label">MATRYCA TRAMA / SYNTHETIC PREVIEW</span><span data-i18n="footer.privacy">Fictional content only · No personal source connected</span></footer>
   </main>
-  <dialog id="credits"><h2>One demo, many threads</h2><p>This Trama interface uses entirely fictional data. Its vis-network 9.1.2 engine belongs to the renderer family used by LENS in Matryca Parser. No Parser extraction code is included.</p><p>Trama code: PolyForm Noncommercial 1.0.0. The renderer retains its own licenses and attributions.</p><details><summary>Renderer licenses</summary><pre>@@LICENSES@@</pre></details><button id="credits-close" class="primary">Back to the graph</button></dialog>
+  <dialog id="credits" aria-labelledby="credits-title"><h2 id="credits-title" data-i18n="credits.title">One demo, many threads</h2><p data-i18n="credits.paragraph.one">This Trama interface uses entirely fictional data. Its vis-network 9.1.2 engine belongs to the renderer family used by LENS in Matryca Parser. No Parser extraction code is included.</p><p data-i18n="credits.paragraph.two">Trama code: PolyForm Noncommercial 1.0.0. The renderer retains its own licenses and attributions.</p><details><summary data-i18n="credits.licenses">Renderer licenses</summary><pre id="renderer-licenses">@@LICENSES@@</pre></details><button id="credits-close" class="primary" data-i18n="credits.close">Back to the graph</button></dialog>
   <script type="application/json" id="demo-data">@@DATA@@</script>
   @@SCRIPTS@@
 </body>

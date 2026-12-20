@@ -26,9 +26,56 @@ synthetically qualified as described below; it grants no permission to inspect
 an arbitrary graph. A future real-vault capability profile remains
 separate work in [Plumber #654](https://github.com/MarcoPorcellato/matryca-plumber/issues/654).
 
+## Release readiness — 2026-11-14
+
+The local [November M1 synthetic vertical](status/2026-11-14-november-m1-synthetic-scale.md)
+adds a fixed 1,200-page fictional source fixture, journal-excluded Atlas,
+bounded paging and a Python measurement command. It is a candidate, not a
+release or source admission. Its deterministic grid does not implement semantic
+communities; remaining November M1 acceptance criteria stay open.
+
+The subsequent local [community continuation](status/2026-11-14-november-m1-communities.md)
+replaces the grid with topology-derived groups, hub metadata, readable overview
+markers and session-only appearance controls. The full Atlas and path semantics
+remain intact. ForceAtlas2-based relaxation was evaluated and deferred; this
+does not complete the other November M1 acceptance criteria or establish a release.
+
+The [language/theme continuation](status/2026-11-14-november-m1-language-theme.md)
+adds session-only English/Italian and system/light/dark controls, plus a
+heterogeneous version-2 synthetic fixture. It preserves navigation and the
+topology analysis algorithm. Instrumented browser performance and broader
+device/accessibility acceptance remain open; no real graph is admitted.
+
+The subsequent [browser measurement continuation](status/2026-11-14-november-m1-browser-measurement.md)
+adds bounded startup and camera-cadence diagnostics on heterogeneous fixture
+v3. Its post-fit startup proxy and rendering-event cadence are local
+observations, not display-FPS certification or real-graph capacity. Historical
+fixture measurements remain version-bound.
+
+The [link-based layout continuation](status/2026-11-14-november-m1-link-layout.md)
+replaces circular geometry with a deterministic static arrangement based on
+links and disconnected-component packing. It preserves the v3 data and
+communities. ForceAtlas2 remains evaluated/deferred; no physics is enabled.
+
+Published `main` was observed at `b2a58311abb0f9c38b25f111a3d35e39adb8bbbd`;
+Foundation and Python contracts checks passed at that head. A local candidate
+contains an unreleased Credits accessible-name correction. The [release-readiness
+plan](superpowers/plans/2026-11-14-next-release-readiness.md) records the proposed
+sequence and separate review, source-admission and publication gates. It is not an
+accepted public ADR or a release.
+
+The [5k/20k protocol](superpowers/plans/2026-11-14-synthetic-scale-envelope.md)
+is planning-only: source-page targets, experimental capacity profiles, Python
+resource budgets and a separate decision before 20k. No large fixture or probe
+has run, and browser experiments remain held. Standard bounds stay unchanged.
+The [first public preview proposal](superpowers/plans/2026-11-14-first-public-preview.md)
+keeps the existing synthetic demo independent of those experiments and records
+the CI-trigger decision needed before integrating the full local candidate.
+It authorizes no publication or producer execution.
+
 ## Observed implementation and evidence — 2026-10-25
 
-Published main is `d21f2adb2101ce5fae222f6235925c1d66ece126`, tree
+The main snapshot observed on 2026-10-25 was `d21f2adb2101ce5fae222f6235925c1d66ece126`, tree
 `2b2e11c5937f350139e6ee46b2dde13a750a609b`. The original **Product-M1**
 (epistemic Blocks 2–3 and conditional review presentation) remains incomplete.
 It is distinct from the later **Producer-M1/M2/M3** sequence:
@@ -68,7 +115,8 @@ captures. Captures remain session-only and bounded with their navigation entry;
 map and scroll interactions do not add steps. Changed layouts clamp scrolling
 to current content. Camera changes are immediate, avoiding a renderer race when
 interrupting an animation before its first frame. This slice grants no source
-or runtime capability; its branch review/CI remain separate from main status.
+or runtime capability. The slice subsequently merged in PR #45 at
+`0f5f8be`.
 
 The owner-authorized [Focus connections slice](superpowers/specs/2026-10-27-synthetic-focus-connections-design.md)
 adds a derived one-hop presentation scope, not a topology/source profile.
@@ -89,8 +137,8 @@ including invented annotations and accessible status text. This copy update
 preserves topology, history behavior, legal notices and source-admission gates.
 
 Ordinary offline tests and browser checks establish only the exact demo source.
-The source branch requires its own review/CI; documentation alone does not
-establish a merged head or release. Original Product-M1, Block 3, real OG/DB,
+The demo slices merged in PRs #38–#43 and #45; each source revision
+requires its own evidence, and their merges do not establish a release. Original Product-M1, Block 3, real OG/DB,
 payload, performance and distribution retain their independent gates. Existing
 MA evidence is historical; this demo neither reruns nor expands it.
 

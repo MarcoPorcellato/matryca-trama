@@ -70,6 +70,27 @@ authority.
 
 ### Admitted synthetic demo application
 
+The owner-authorized November M1 scale variant adds the pure existing-package
+module `trama_core.exploration` and application module `scale_scenario.py`, under
+the [scale design](../superpowers/specs/2026-11-14-november-m1-synthetic-scale.md).
+Only `scale_scenario.py` may import `trama_core.exploration` for immutable
+Trama-owned view values and deterministic bounded layout. Its stdlib fixture
+generation may use `random`; no source, payload or producer profile is admitted.
+Existing package direction and source/client limits remain unchanged.
+
+The [community continuation](../superpowers/specs/2026-11-14-november-m1-communities.md)
+keeps topology analysis and deterministic group layout in that same pure core
+module. Session-only browser layout controls and any separately verified,
+explicitly initiated renderer relaxation act on presentation coordinates only;
+they add no source transport, dependency or graph-content capability.
+
+The owner-authorized [link-based layout continuation](../superpowers/plans/2026-11-14-november-m1-link-layout.md)
+replaces concentric positioning in that same pure module with bounded
+deterministic link layers and component-box packing. Grouping, topology and
+source limits are unchanged. Community centers remain hub anchors, not
+geometric centroids. No all-pairs Python force simulation or automatic browser
+physics is admitted. Existing optional force lifecycle gates remain separate.
+
 The owner-authorized `apps/synthetic_demo` composition is admitted by
 [ADR-0011](../decisions/ADR-0011-SYNTHETIC-GRAPH-DEMO.md). It is not a workspace
 distribution. Its fixture provider and presentation may use only standard
@@ -86,6 +107,19 @@ data. `scripts/validate_synthetic_demo.py` supplements the package validator
 with explicit app import/dynamic-import/path-escape checks and negative tests.
 These narrow composition exceptions grant no package, real graph, producer,
 OS-isolation, payload, DB, release or general network authority.
+
+The [language/theme continuation](../superpowers/specs/2026-11-14-november-m1-language-theme.md)
+admits the fixed repository-owned browser assets `web/i18n.js` and
+`web/theme.js` through that same builder and exact-byte CSP. Their settings are
+session-only presentation state, never source annotations or stored graph state.
+The bounded versioned heterogeneous fixture changes synthetic data only; it
+adds no analysis input, package direction or transport permission.
+
+The owner-authorized [browser measurement continuation](../superpowers/plans/2026-11-14-november-m1-browser-measurement.md)
+adds only fixed `web/performance.js` through the same hashed builder. Its
+session-only observer and opt-in three-second camera workload operate on the
+synthetic view, restore presentation and report scheduling/draw-event proxies.
+They add no real data access, browser storage, telemetry service or dependency.
 
 Logseq OG Markdown is authoritative for OG workflows. Native Logseq DB storage
 is authoritative for DB workflows. Derived data, exports, caches, and Shadow

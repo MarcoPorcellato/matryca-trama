@@ -39,5 +39,18 @@
     }
     return {status:'found', nodeIds:nodeIds.reverse(), edgeIds:edgeIds.reverse()};
   }
-  return {shortestPath};
+  function linkDirectionIn(view) {
+    const outgoing = new Map(view.nodes.map(node => [node.id, new Set()]));
+    for (const edge of view.edges) {
+      if (outgoing.has(edge.from) && outgoing.has(edge.to)) outgoing.get(edge.from).add(edge.to);
+    }
+    return (leftId, rightId) => {
+      if (!outgoing.has(leftId) || !outgoing.has(rightId)) return null;
+      const forward = outgoing.get(leftId).has(rightId);
+      if (leftId === rightId) return forward ? 'self' : null;
+      const reverse = outgoing.get(rightId).has(leftId);
+      return forward && reverse ? 'mutual' : forward ? 'outgoing' : reverse ? 'incoming' : null;
+    };
+  }
+  return {shortestPath, linkDirectionIn};
 });

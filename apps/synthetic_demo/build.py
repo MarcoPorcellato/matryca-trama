@@ -25,14 +25,25 @@ def script_json(value: object) -> str:
     )
 
 
-def render_document() -> str:
+def render_document(scenario: str = "demo") -> str:
+    if scenario == "demo":
+        view = demo_view()
+    elif scenario == "scale":
+        from .scale_scenario import scale_view
+
+        view = scale_view()
+    else:
+        raise ValueError("unknown synthetic scenario")
     renderer = (HERE / "vendor/vis-network.min.js").read_bytes()
     if hashlib.sha256(renderer).hexdigest() != RENDERER_SHA256:
         raise ValueError("renderer integrity mismatch")
     scripts = [
         renderer.decode().replace("\r\n", "\n"),
+        (HERE / "web/i18n.js").read_text(),
         (HERE / "web/state.js").read_text(),
         (HERE / "web/path.js").read_text(),
+        (HERE / "web/theme.js").read_text(),
+        (HERE / "web/performance.js").read_text(),
         (HERE / "web/app.js").read_text(),
     ]
     if any("</script" in source.lower() for source in scripts):
@@ -50,12 +61,13 @@ def render_document() -> str:
     )
     document = (HERE / "web/index.html").read_text()
     licenses = "\n\n".join(
-        (HERE / "vendor" / n).read_text() for n in ("LICENSE-MIT", "LICENSE-APACHE-2.0")
+        (HERE / "vendor" / name).read_text()
+        for name in ("LICENSE-MIT", "LICENSE-APACHE-2.0", "EMBEDDED-NOTICES.txt")
     )
     replacements = {
         "@@CSP@@": html.escape(policy, quote=True),
         "@@STYLE@@": (HERE / "web/styles.css").read_text(),
-        "@@DATA@@": script_json(demo_view()),
+        "@@DATA@@": script_json(view),
         "@@LICENSES@@": html.escape(licenses),
         "@@SCRIPTS@@": "\n".join("<script>" + s + "</script>" for s in scripts),
     }
@@ -96,5 +108,5 @@ def _write_document(root: Path, document: str) -> Path:
     return root / "build/synthetic-demo/index.html"
 
 
-def build_document() -> Path:
-    return _write_document(REPOSITORY, render_document())
+def build_document(scenario: str = "demo") -> Path:
+    return _write_document(REPOSITORY, render_document(scenario))
