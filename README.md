@@ -124,6 +124,18 @@ Focus, path finding and history operate on the complete Atlas, not one list
 page. Missing annotations are displayed explicitly, without assigning invented
 work/personal membership. This is not a measured limit for real Logseq graphs.
 
+Select a page and check **Visible connections**. An **Outgoing link** points
+from the selected page to its neighbor. An **Incoming link** points back to
+the selected page. **Both ways** means each page links to the other.
+A **Self-link** points to the same page. These labels describe direction,
+not the number of mentions.
+
+**Find a path** still takes the fewest steps in either direction. If Alpha
+links to Beta and you travel from Beta to Alpha, the step still says
+“Alpha links to Beta.” You can read the same evidence in the list with
+links hidden on the map or the renderer unavailable. Duplicate titles get
+an ID suffix so you can choose the right page.
+
 The community continuation replaces the initial grid with topology-derived
 groups and hub-centered positions. These are algorithmic estimates, not verified
 topics. Open **Map appearance** to adjust group spacing, hub/selection/path

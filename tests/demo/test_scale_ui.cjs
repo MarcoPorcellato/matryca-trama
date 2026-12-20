@@ -2,6 +2,32 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {mount} = require('./app_harness.cjs');
 
+test('selected page distinguishes inbound, outbound, mutual and self links', () => {
+  const nodes=['a','b','c','d'].map((id,i)=>({id,label:id,category:'note',spaces:[],degree:1,x:i*100,y:0}));
+  const edges=[{id:'ab',from:'a',to:'b'},{id:'ab-copy',from:'a',to:'b'},
+    {id:'ca',from:'c',to:'a'},{id:'da',from:'d',to:'a'},
+    {id:'ad',from:'a',to:'d'},{id:'aa',from:'a',to:'a'}];
+  const app=mount({scale:true,sourceNodeCount:4,journalCount:0,nodes,edges});
+  app.select('a');
+  const rows=app.nodes.get('neighbors').querySelectorAll('button');
+  assert.equal(rows.length,4);
+  assert.deepEqual(Object.fromEntries(rows.map(row=>[
+    row.dataset.nodeId,row.querySelectorAll('small')[0].textContent
+  ])),{a:'Self-link',b:'Outgoing link',c:'Incoming link',d:'Both ways'});
+  for (const row of rows) {
+    const name=row.querySelectorAll('span')[0],detail=row.querySelectorAll('small')[0];
+    assert.notEqual(name.getAttribute('aria-hidden'),'true');
+    assert.notEqual(detail.getAttribute('aria-hidden'),'true');
+    const ariaLabel=row.getAttribute('aria-label');
+    if (ariaLabel!==null) {
+      assert.ok(ariaLabel.includes(name.textContent));
+      assert.ok(ariaLabel.includes(detail.textContent));
+    }
+  }
+  rows.find(row=>row.dataset.nodeId==='c').emit('click');
+  assert.equal(app.nodes.get('node-label').textContent,'c');
+});
+
 test('community controls present legend and update static rendering', () => {
   const nodes=[{id:'a',label:'Alpha',category:'note',spaces:[],degree:1,x:100,y:50,communityId:'c1',hub:true},
     {id:'b',label:'Beta',category:'note',spaces:[],degree:1,x:150,y:50,communityId:'c1',hub:false},
@@ -110,7 +136,11 @@ test('scale endpoints beyond the first list page use the complete Atlas', () => 
   start.value='n101';start.emit('change');
   end.value='n204';end.emit('change');
   assert.match(app.nodes.get('path-result').textContent,/103 links/);
-  assert.equal(app.nodes.get('path-steps').children.length,104);
+  const steps=app.nodes.get('path-steps').children;
+  assert.equal(steps.length,104);
+  assert.equal(steps[0].textContent,'Page 101');
+  assert.equal(steps[1].textContent,'Page 102 — Page 101 links to Page 102.');
+  assert.equal(steps[103].textContent,'Page 204 — Page 203 links to Page 204.');
 });
 
 test('small demo retains its full list and original controls', () => {
@@ -188,4 +218,117 @@ test('static scale nodes cannot be dragged while canvas pans; small demo retains
   const small=mount({scale:false,nodes:[node],edges:[]});
   assert.equal(small.network.options.interaction.dragNodes,true);
   assert.equal(small.network.options.interaction.dragView,true);
+});
+
+test('duplicate titles remain distinct without overwriting literal titles', () => {
+  const pages=[['a','Alpha'],['b','Alpha'],['c','Alpha (a)'],['d','Alpha (a) · 2']]
+    .map(([id,label],i)=>({id,label,category:'note',spaces:[],degree:1,x:i*100,y:0}));
+  for (const [nodes,expected] of [
+    [pages.slice(0,3),{a:'Alpha (a) · 2',b:'Alpha (b)',c:'Alpha (a)'}],
+    [pages,{a:'Alpha (a) · 3',b:'Alpha (b)',c:'Alpha (a)',d:'Alpha (a) · 2'}],
+    [[...pages].reverse(),{a:'Alpha (a) · 3',b:'Alpha (b)',c:'Alpha (a)',d:'Alpha (a) · 2'}],
+  ]) {
+    const edges=nodes.filter(n=>n.id!=='a').map(n=>({id:'a'+n.id,from:'a',to:n.id}));
+    const app=mount({scale:true,sourceNodeCount:nodes.length,journalCount:0,nodes,edges});
+    const labels=id=>Object.fromEntries(app.nodes.get(id).querySelectorAll('button').map(row=>[
+      row.dataset.nodeId,row.querySelectorAll('span')[0].textContent
+    ]));
+    assert.deepEqual(labels('node-list'),expected);
+    app.select('a');
+    assert.equal(app.nodes.get('node-label').textContent,expected.a);
+    assert.deepEqual(labels('neighbors'),Object.fromEntries(Object.entries(expected).filter(([id])=>id!=='a')));
+    const start=app.nodes.get('path-start'),end=app.nodes.get('path-end');
+    for (const choice of [start,end]) {
+      assert.deepEqual(Object.fromEntries(choice.children.slice(1).map(option=>[option.value,option.textContent])),expected);
+    }
+    start.value='a';start.emit('change');end.value='b';end.emit('change');
+    assert.deepEqual(app.nodes.get('path-steps').children.map(row=>row.textContent),[
+      expected.a,`${expected.b} — ${expected.a} links to ${expected.b}.`
+    ]);
+  }
+});
+
+test('focused neighbors respect filters, hidden strokes and page two', () => {
+  const nodes=Array.from({length:205},(_,i)=>({id:`n${i}`,label:`Page ${i}`,category:'note',
+    spaces:[],degree:i===0||i===150?1:0,x:i,y:0}));
+  const app=mount({scale:true,sourceNodeCount:205,journalCount:0,nodes,edges:[{id:'e',from:'n0',to:'n150'}]});
+  app.select('n0');app.click('list-next');
+  assert.ok(app.nodes.get('node-list').querySelectorAll('button').some(row=>row.dataset.nodeId==='n150'));
+  const strokes=app.nodes.get('edge-visibility');strokes.checked=false;strokes.emit('change');
+  app.click('focus-connections');
+  const neighbors=()=>app.nodes.get('neighbors').querySelectorAll('button');
+  assert.deepEqual(neighbors().map(row=>row.dataset.nodeId),['n150']);
+  assert.equal(neighbors()[0].querySelectorAll('small')[0].textContent,'Outgoing link');
+  assert.equal(app.network.data.edges.items.get('e').hidden,true);
+  app.search('Page 0');
+  assert.equal(neighbors().length,0);
+  app.click('history-back');
+  assert.deepEqual(neighbors().map(row=>row.dataset.nodeId),['n150']);
+  neighbors()[0].emit('click');
+  assert.equal(app.nodes.get('node-label').textContent,'Page 150');
+});
+
+test('hostile and missing titles stay literal; the small demo keeps its original labels', () => {
+  const hostile='<img src=x onerror=alert(1)>';
+  const nodes=[['a','Alpha'],['b',hostile],['missing-id','missing-id']]
+    .map(([id,label],i)=>({id,label,category:'note',spaces:[],degree:1,x:i*100,y:0,materialized:id!=='missing-id'}));
+  const edges=[{id:'ab',from:'a',to:'b'},{id:'am',from:'a',to:'missing-id'}];
+  const app=mount({scale:true,sourceNodeCount:3,journalCount:0,nodes,edges},{renderer:false});
+  app.select('a');
+  const rows=app.nodes.get('neighbors').querySelectorAll('button');
+  const row=rows.find(item=>item.dataset.nodeId==='b');
+  assert.equal(row.querySelectorAll('span')[0].textContent,hostile);
+  assert.equal(row.querySelectorAll('img').length,0);
+  rows.find(item=>item.dataset.nodeId==='missing-id').emit('click');
+  assert.equal(app.nodes.get('node-label').textContent,'missing-id');
+  assert.equal(app.nodes.get('node-category').textContent,'Missing page');
+  const start=app.nodes.get('path-start'),end=app.nodes.get('path-end');
+  start.value='a';start.emit('change');end.value='b';end.emit('change');
+  const step=app.nodes.get('path-steps').children[1];
+  assert.equal(step.textContent,`${hostile} — Alpha links to ${hostile}.`);
+  assert.equal(step.children.length,0);
+
+  const small=mount({nodes:[{...nodes[0],label:'Alpha'},{...nodes[1],label:'Alpha'}],edges:[edges[0]]});
+  small.select('a');
+  assert.equal(small.nodes.get('node-label').textContent,'Alpha');
+  const neighbor=small.nodes.get('neighbors').querySelectorAll('button')[0];
+  assert.equal(neighbor.querySelectorAll('span')[0].textContent,'Alpha');
+  assert.equal(neighbor.querySelectorAll('small')[0].textContent,'↗');
+  const smallStart=small.nodes.get('path-start'),smallEnd=small.nodes.get('path-end');
+  smallStart.value='a';smallStart.emit('change');smallEnd.value='b';smallEnd.emit('change');
+  assert.deepEqual(small.nodes.get('path-steps').children.map(step=>step.textContent),['Alpha','Alpha']);
+});
+
+test('walking against an edge preserves the citing page', () => {
+  const nodes=[['a','Alpha'],['b','Beta'],['c','Gamma']]
+    .map(([id,label],i)=>({id,label,category:'note',spaces:[],degree:1,x:i*100,y:0}));
+  const edges=[{id:'ab',from:'a',to:'b'},{id:'bc',from:'b',to:'c'},{id:'cb',from:'c',to:'b'}];
+  const app=mount({scale:true,sourceNodeCount:3,journalCount:0,nodes,edges});
+  const start=app.nodes.get('path-start'),end=app.nodes.get('path-end');
+  start.value='c';start.emit('change');end.value='a';end.emit('change');
+  const steps=()=>app.nodes.get('path-steps').children.map(row=>row.textContent);
+  assert.deepEqual(steps(),['Gamma','Beta — Gamma and Beta link to each other.','Alpha — Alpha links to Beta.']);
+  assert.match(app.nodes.get('path-result').textContent,/2 links/);
+});
+
+test('keyboard Atlas neighbor navigation reveals the destination list row', () => {
+  const nodes=Array.from({length:105},(_,i)=>({id:`n${i}`,label:`Page ${i}`,category:'note',
+    spaces:[],degree:1,x:i,y:0}));
+  const edges=[{id:'e',from:'n0',to:'n104'}];
+  for (const [scale,detail,shouldReveal] of [[true,0,true],[true,1,false],[false,0,false]]) {
+    const app=mount({scale,sourceNodeCount:105,journalCount:0,nodes,edges});
+    app.select('n0');
+    const neighbor=app.nodes.get('neighbors').querySelectorAll('button')[0];
+    const revealed=[];
+    Object.getPrototypeOf(neighbor).scrollIntoView=function(options){revealed.push({element:this,options});};
+    neighbor.focus();neighbor.emit('click',{detail});
+    const destination=app.nodes.get('node-list').querySelectorAll('button').find(row=>row.dataset.nodeId==='n104');
+    assert.ok(destination);
+    assert.equal(app.nodes.get('node-label').textContent,'Page 104');
+    assert.equal(revealed.some(call=>call.element===destination),shouldReveal);
+    if (shouldReveal) assert.equal(app.document.activeElement,destination);
+    revealed.length=0;
+    app.click('history-back');app.click('history-forward');
+    assert.equal(revealed.length,0);
+  }
 });

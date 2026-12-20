@@ -514,7 +514,7 @@ h1 {
 .path-controls button:disabled { opacity:.4; cursor:not-allowed }
 .path-body #path-result { color:var(--path-result-text) }
 #path-steps { margin:10px 0 0; padding-left:22px; font-size:12px; line-height:1.7 }
-#path-steps li { overflow-wrap:anywhere; padding-left:3px }
+#path-steps li { overflow-wrap:anywhere; white-space:pre-wrap; padding-left:3px }
 @media(max-width:650px) {
   .path-controls { grid-template-columns:minmax(0,1fr) }
   .path-controls button { justify-self:start }
@@ -651,6 +651,15 @@ legend {
   text-overflow:ellipsis;
   white-space:nowrap
 }
+.atlas-row .node-name {
+  min-width:0;
+  overflow:visible;
+  text-overflow:clip;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere
+}
+#neighbors .atlas-row { flex-wrap:wrap }
+#neighbors .atlas-row small { overflow-wrap:anywhere }
 .node-row small {
   color:var(--row-meta-text);
   font-size:9px
@@ -947,7 +956,8 @@ legend {
   letter-spacing:-.5px;
   line-height:1.35;
   margin:0 0 14px;
-  overflow-wrap:anywhere
+  overflow-wrap:anywhere;
+  white-space:pre-wrap
 }
 #node-description {
   font-size:11px;

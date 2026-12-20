@@ -158,3 +158,79 @@ test('theme repaint changes renderer palette without changing navigation, camera
       app.nodes.get('edge-visibility').checked,app.nodes.get('edge-opacity').value],
   },before);
 });
+
+test('neighbor direction labels translate in both directions without changing navigation', () => {
+  const nodes=['a','b','c','d'].map((id,i)=>({id,label:id,category:'note',spaces:[],degree:1,x:i*100,y:0}));
+  const edges=[{id:'aa',from:'a',to:'a'},{id:'ab',from:'a',to:'b'},{id:'ba',from:'b',to:'a'},
+    {id:'ca',from:'c',to:'a'},{id:'ad',from:'a',to:'d'}];
+  const app=mount({scale:true,sourceNodeCount:4,journalCount:0,nodes,edges},{renderer:false});
+  app.select('a');
+  const labels=()=>Object.fromEntries(app.nodes.get('neighbors').querySelectorAll('button').map(row=>[
+    row.dataset.nodeId,row.querySelectorAll('small')[0].textContent
+  ]));
+  const language=app.nodes.get('language-select');
+  const history=app.nodes.get('history-position').textContent;
+  assert.deepEqual(labels(),{a:'Self-link',b:'Both ways',c:'Incoming link',d:'Outgoing link'});
+  language.value='it';language.emit('change');
+  assert.deepEqual(labels(),{a:'Autocollegamento',b:'Entrambe le direzioni',c:'Link in entrata',d:'Link in uscita'});
+  assert.equal(app.nodes.get('node-label').textContent,'a');
+  assert.equal(app.nodes.get('history-position').textContent,history);
+  language.value='en';language.emit('change');
+  assert.deepEqual(labels(),{a:'Self-link',b:'Both ways',c:'Incoming link',d:'Outgoing link'});
+  assert.equal(app.nodes.get('history-position').textContent,history);
+});
+
+test('direction text follows navigation without changing it', () => {
+  const alpha='<b>Origine $& {target}</b>';
+  const beta='Pagina italiana con un titolo molto lungo che deve rimanere interamente leggibile';
+  const nodes=[['a',alpha],['b',beta],['c','Gamma'],['d','Isolated']]
+    .map(([id,label],i)=>({id,label,category:'note',spaces:[],degree:1,x:i*100,y:0}));
+  const edges=[{id:'ab',from:'a',to:'b'},{id:'bc',from:'b',to:'c'},{id:'cb',from:'c',to:'b'}];
+  for (const renderer of [true,false]) {
+    const app=mount({scale:true,sourceNodeCount:4,journalCount:0,nodes,edges},{renderer});
+    const start=app.nodes.get('path-start'),end=app.nodes.get('path-end');
+    const steps=()=>app.nodes.get('path-steps').children.map(row=>row.textContent);
+    app.select('b');start.value='c';start.emit('change');
+    assert.deepEqual(steps(),[]);
+    if (renderer) app.network.camera={x:23,y:45,scale:.9};
+    app.page.scrollTop=13;app.scroll();
+    const beforeEnd=app.presentation();
+    end.value='a';end.emit('change');
+    assert.deepEqual(steps(),['Gamma',`${beta} — Gamma and ${beta} link to each other.`,
+      `${alpha} — ${alpha} links to ${beta}.`]);
+    if (renderer) app.network.camera={x:79,y:83,scale:.7};
+    app.page.scrollTop=22;app.scroll();
+    const afterEnd=app.presentation();
+    const history=app.nodes.get('history-position').textContent;
+    const language=app.nodes.get('language-select');language.value='it';language.emit('change');
+    app.setTheme('dark');
+    const strokes=app.nodes.get('edge-visibility');strokes.checked=false;strokes.emit('change');
+    const italian=['Gamma',`${beta} — Gamma e ${beta} si collegano a vicenda.`,
+      `${alpha} — ${alpha} rimanda a ${beta}.`];
+    assert.deepEqual(steps(),italian);
+    assert.equal(app.nodes.get('path-steps').children[2].children.length,0);
+    assert.equal(app.nodes.get('node-label').textContent,beta);
+    assert.equal(app.nodes.get('history-position').textContent,history);
+    assert.deepEqual([start.value,end.value],['c','a']);
+    assert.deepEqual(app.presentation(),afterEnd);
+    app.click('history-back');
+    assert.deepEqual([start.value,end.value],['c','']);
+    assert.deepEqual(steps(),[]);
+    assert.deepEqual(app.presentation(),beforeEnd);
+    app.click('history-forward');
+    assert.deepEqual([start.value,end.value],['c','a']);
+    assert.deepEqual(steps(),italian);
+    assert.deepEqual(app.presentation(),afterEnd);
+    app.search('Origine');
+    assert.deepEqual(steps(),[]);
+    app.click('history-back');
+    assert.deepEqual(steps(),italian);
+    start.value='a';start.emit('change');
+    assert.deepEqual(steps(),[alpha]);
+    end.value='d';end.emit('change');
+    assert.deepEqual(steps(),[]);
+    assert.equal(app.nodes.get('path-steps').hidden,true);
+    end.value='';end.emit('change');
+    assert.deepEqual(steps(),[]);
+  }
+});

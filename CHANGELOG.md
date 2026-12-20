@@ -4,10 +4,14 @@
 
 ### Fixed
 
+- Keep the selected Atlas row in view when following a connection by keyboard.
 - Give the Credits dialog an accessible name in the local candidate; this change is not yet published.
 
 ### Added
 
+- Explain incoming, outgoing, reciprocal and self-links in the fictional
+  Atlas in English and Italian. Route steps preserve the citing page even
+  when traversed backwards. Distinguish duplicate titles in navigation.
 - Replace the synthetic Atlas's ring positioning with bounded deterministic
   link-based layers and disconnected-component packing. Keep data, communities
   and paths unchanged; preserve camera history for spacing operations that do

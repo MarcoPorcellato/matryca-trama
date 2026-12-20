@@ -4,7 +4,7 @@
   const view = JSON.parse(document.getElementById('demo-data').textContent);
   const { initialHistory, historyState, reduceHistory, historyPresentation, rememberPresentation,
     visibleGraph, neighbors, suggestedNode } = window.TramaDemoState;
-  const { shortestPath } = window.TramaDemoPath;
+  const { shortestPath, linkDirectionIn } = window.TramaDemoPath;
   const categories = {
     note:{label:'node.category.note',token:'--graph-node-note',fallback:'#78dfbb'},
     project:{label:'node.category.project',token:'--graph-node-project',fallback:'#b5a0fc'},
@@ -14,6 +14,23 @@
   let language = 'en';
   const t = (key, vars) => window.TramaI18n.translate(language,key,vars);
   const byId = new Map(view.nodes.map(n => [n.id,n]));
+  let displayLabels = new Map();
+  function displayLabelsIn(current) {
+    const labels=new Map(current.nodes.map(node=>[node.id,node.label || node.id]));
+    const counts=new Map();
+    for (const label of labels.values()) counts.set(label,(counts.get(label) || 0)+1);
+    const reserved=new Set(labels.values());
+    for (const id of [...labels.keys()].sort()) {
+      const label=labels.get(id);
+      if (counts.get(label)===1) continue;
+      const base=label+' ('+id+')';
+      let candidate=base;
+      for (let suffix=2;reserved.has(candidate);suffix++) candidate=base+' · '+suffix;
+      labels.set(id,candidate);reserved.add(candidate);
+    }
+    return labels;
+  }
+  const labelFor = node => view.scale ? (displayLabels.get(node.id) ?? (node.label || node.id)) : node.label;
   const $ = id => document.getElementById(id);
   let history = initialHistory();
   let state = historyState(history);
@@ -64,10 +81,10 @@
   }
   function nodeLabel(node, pathNodes) {
     if (!view.scale) return node.label;
-    if (node.id===state.selected || pathNodes.has(node.id)) return node.label;
+    if (node.id===state.selected || pathNodes.has(node.id)) return labelFor(node);
     if (labelMode!=='hubs' || !node.hub) return '';
     const group=communityById.get(node.communityId);
-    return group && network && network.getScale()<.8 ? '' : node.label;
+    return group && network && network.getScale()<.8 ? '' : labelFor(node);
   }
   function labelFont() {
     return view.scale && network && network.getScale()<.8
@@ -454,28 +471,39 @@
     refreshLabels();
     rememberCurrentPresentation();
   }
-  function nodeButton(node, selected, neighbor) {
-    const button = element('button','node-row'+(selected?' is-selected':''));
+  function nodeButton(node, selected, neighbor, directionCode=null) {
+    const button = element('button','node-row'+(view.scale?' atlas-row':'')+(selected?' is-selected':''));
     button.type='button';button.dataset.nodeId=node.id;
     button.setAttribute('aria-pressed',String(selected));
-    button.append(element('i','dot '+node.category),element('span','node-name',node.label),element('small','',neighbor?'↗':String(node.degree)));
-    button.addEventListener('click',()=>dispatch({type:'select',value:node.id},true));
+    const detail=neighbor ? (view.scale ? (directionCode?t('connections.direction.'+directionCode):'') : '↗') : String(node.degree);
+    button.append(element('i','dot '+node.category),element('span','node-name',labelFor(node)),element('small','',detail));
+    button.addEventListener('click',event=>{
+      dispatch({type:'select',value:node.id},true);
+      if (view.scale && neighbor && event.detail===0 && state.selected===node.id) {
+        const row=Array.from($('node-list').querySelectorAll('button')).find(item=>item.dataset.nodeId===node.id);
+        if (row) {
+          row.focus({preventScroll:true});
+          row.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});
+          rememberCurrentPresentation();
+        }
+      }
+    });
     return button;
   }
   function countLabel(count, singular) {
     return t('count.'+singular,{count});
   }
-  function renderPath(current, path) {
+  function renderPath(current, path, direction) {
     const selected = current.nodes.find(node=>node.id===state.selected);
     $('use-selected-start').disabled=!selected;$('use-selected-end').disabled=!selected;
-    $('path-selected-hint').textContent=selected ? t('path.selected_hint.selected',{label:selected.label})
+    $('path-selected-hint').textContent=selected ? t('path.selected_hint.selected',{label:labelFor(selected)})
       : current.nodes.length ? t('path.selected_hint.initial')
       : t('path.selected_hint.no_pages');
     for (const [id, value] of [['path-start',state.pathStart],['path-end',state.pathEnd]]) {
       const placeholder = element('option','',current.nodes.length?t('path.placeholder.choose'):t('path.placeholder.no_pages'));
       placeholder.value='';
       $(id).replaceChildren(placeholder,...current.nodes.map(node=>{
-        const option=element('option','',node.label);option.value=node.id;return option;
+        const option=element('option','',labelFor(node));option.value=node.id;return option;
       }));
       $(id).value=value || '';$(id).disabled=!current.nodes.length;
     }
@@ -500,14 +528,28 @@
       summary=t('path.summary.choose_one_more');
     }
     $('path-summary').textContent=summary;$('path-result').textContent=result;
-    $('path-steps').replaceChildren(...path.nodeIds.map(id=>element('li','',byId.get(id).label)));
+    $('path-steps').replaceChildren(...path.nodeIds.map((id,index)=>{
+      const label=labelFor(byId.get(id));
+      const previousId=path.nodeIds[index-1];
+      const code=direction && index ? direction(previousId,id) : null;
+      if (!code) return element('li','',label);
+      const previous=labelFor(byId.get(previousId));
+      let relation;
+      if (code==='outgoing') relation=t('path.step.link',{source:previous,target:label});
+      else if (code==='incoming') relation=t('path.step.link',{source:label,target:previous});
+      else if (code==='mutual') relation=t('path.step.mutual',{left:previous,right:label});
+      return element('li','',relation ? label+' — '+relation : label);
+    }));
     $('path-steps').hidden=path.status!=='found';
   }
   function render() {
     const current = visibleGraph(view,state);
+    const direction = view.scale ? linkDirectionIn(current) : null;
+    const previousLabels=displayLabels;
+    displayLabels=view.scale ? displayLabelsIn(current) : new Map();
     const path = shortestPath(current,state.pathStart,state.pathEnd);
     const pathNodes = new Set(path.nodeIds), pathEdges = new Set(path.edgeIds);
-    renderPath(current,path);
+    renderPath(current,path,direction);
     updateCommunityOverlay();
     const ids = new Set(current.nodes.map(n=>n.id));
     const focused = document.activeElement && (document.activeElement.dataset.nodeId
@@ -547,7 +589,10 @@
     if (network) {
       graphNodes.update(view.nodes.map(n=>{
         const onPath=pathNodes.has(n.id), color=nodeColor(n);
+        const previousLabel=previousLabels.get(n.id) ?? n.label;
+        const title=view.scale && previousLabel!==labelFor(n) ? {title:element('span','',labelFor(n))} : {};
         return {id:n.id,hidden:!ids.has(n.id),label:nodeLabel(n,pathNodes),borderWidth:onPath?3:1.4,
+          ...title,
           font:{size:labelFont(),color:onPath?rendererPalette.path:rendererPalette.text},
           color:{background:color,border:onPath?rendererPalette.path:color,
             highlight:{background:color,border:rendererPalette.selected},
@@ -568,21 +613,21 @@
     $('show-all').disabled=state.scope!=='connections';
     $('scope-description').textContent=!node
       ? (current.nodes.length?t('scope.description.initial'):t('scope.description.none'))
-      : state.scope==='connections'?t('scope.description.connections',{label:node.label})
+      : state.scope==='connections'?t('scope.description.connections',{label:labelFor(node)})
         : t('scope.description.all');
     $('inspector-empty').hidden=Boolean(node);$('details').hidden=!node;
     const suggestion=suggestedNode(view,state);
     $('start-exploring').disabled=!suggestion;
     $('start-exploring').dataset.suggested=suggestion?suggestion.id:'';
     $('start-exploring').textContent=suggestion
-      ? t('inspector.empty.start',{label:suggestion.label})
+      ? t('inspector.empty.start',{label:labelFor(suggestion)})
       : t('inspector.empty.change_filters');
     if (suggestion) $('start-exploring').append(element('span','','→'));
     if (node) {
       const group=communityById.get(node.communityId);
       $('node-community').textContent=group
         ? t('community.name',{index:group.index+1})+(node.hub?t('community.hub'):'') : '';
-      $('node-label').textContent=node.label;
+      $('node-label').textContent=labelFor(node);
       $('node-description').textContent=node.description ?? t('node.description.missing');
       $('node-category').textContent=view.scale
         ? t(node.materialized===false?'node.category.missing':'node.category.page')
@@ -592,14 +637,14 @@
         t(space==='work'?'node.space.work':'node.space.personal'))));
       const adjacent = neighbors(current,node.id);
       $('neighbor-count').textContent=adjacent.length;
-      $('neighbors').replaceChildren(...adjacent.map(id=>nodeButton(byId.get(id),false,true)));
+      $('neighbors').replaceChildren(...adjacent.map(id=>nodeButton(byId.get(id),false,true,direction?.(node.id,id))));
       if (!adjacent.length) $('neighbors').append(element('p','no-neighbors',
         t(state.scope==='connections'?'connections.none.focused':'connections.none.filtered')));
     }
     $('status').textContent=t('status.summary',{
       nodes:countLabel(current.nodes.length,'node'),
       links:countLabel(current.edges.length,'link'),
-      selection:node?t('status.selected',{label:node.label}):'',
+      selection:node?t('status.selected',{label:labelFor(node)}):'',
       step:history.index+1,total:history.entries.length,
       scope:t(state.scope==='connections'?'status.scope.focused':'status.scope.all'),
     });
