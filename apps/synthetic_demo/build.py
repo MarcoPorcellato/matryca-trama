@@ -61,7 +61,8 @@ def render_document(scenario: str = "demo") -> str:
     )
     document = (HERE / "web/index.html").read_text()
     licenses = "\n\n".join(
-        (HERE / "vendor" / n).read_text() for n in ("LICENSE-MIT", "LICENSE-APACHE-2.0")
+        (HERE / "vendor" / name).read_text()
+        for name in ("LICENSE-MIT", "LICENSE-APACHE-2.0", "EMBEDDED-NOTICES.txt")
     )
     replacements = {
         "@@CSP@@": html.escape(policy, quote=True),

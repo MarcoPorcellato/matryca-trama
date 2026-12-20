@@ -3,6 +3,7 @@
 import copy
 import base64
 import hashlib
+import html
 import http.client
 from html.parser import HTMLParser
 from http.server import HTTPServer
@@ -132,6 +133,19 @@ class DemoTests(unittest.TestCase):
         self.assertIn("attachTheme", executable_scripts[4])
         self.assertIn("createPerformance", executable_scripts[5])
         self.assertNotIn("'unsafe-inline'", parsed.policy.split("; style-src")[0])
+
+    def test_both_offline_views_include_readable_dependency_notices(self):
+        notices = (ROOT / "apps/synthetic_demo/vendor/EMBEDDED-NOTICES.txt").read_bytes()
+        self.assertEqual(
+            hashlib.sha256(notices).hexdigest(),
+            "3348be0b003cf082f7785c36166a210f06fbabb17ef049f1e05343b26f2dfa26",
+        )
+        self.assertEqual(notices.count(b"\n=== "), 12)
+        for scenario in ("demo", "scale"):
+            with self.subTest(scenario=scenario):
+                document = build.render_document(scenario)
+                credits = document.split('<pre id="renderer-licenses">', 1)[1].split("</pre>", 1)[0]
+                self.assertTrue(html.unescape(credits).endswith(notices.decode()))
 
     def test_official_renderer_is_pinned(self):
         raw = (ROOT / "apps/synthetic_demo/vendor/vis-network.min.js").read_bytes()
